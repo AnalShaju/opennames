@@ -2,6 +2,7 @@ import pLimit from 'p-limit';
 
 const maxConcurrentRequests = 5;
 const requestTimeoutMs = 5_000;
+const maxRedirects = 3;
 const redirectStatuses = new Set([301, 302, 303, 307, 308]);
 const rfc850Date = /^[A-Z][a-z]+, \d{2}-[A-Z][a-z]{2}-\d{2} \d{2}:\d{2}:\d{2} GMT$/;
 const asctimeDate = /^[A-Z][a-z]{2} [A-Z][a-z]{2} (?: \d|\d{2}) \d{2}:\d{2}:\d{2} \d{4}$/;
@@ -13,7 +14,13 @@ interface HttpOptions {
 
 interface RequestMetadata {
   sourceUrl: string;
+  sourceUrls: readonly string[];
   checkedAt: string;
+}
+
+interface RequestOptions {
+  accept?: string;
+  canRedirectTo?: (url: URL) => boolean;
 }
 
 type JsonRequestResult = RequestMetadata & (
@@ -26,7 +33,8 @@ type JsonRequestResult = RequestMetadata & (
 
 export interface HttpContext {
   now(): number;
-  requestJson(sourceUrl: string): Promise<JsonRequestResult>;
+  runLimited<T>(task: () => Promise<T>): Promise<T>;
+  requestJson(sourceUrl: string, options?: RequestOptions): Promise<JsonRequestResult>;
 }
 
 function parseRetryAfter(header: string | null, now: number): number | undefined {
@@ -48,33 +56,46 @@ function parseRetryAfter(header: string | null, now: number): number | undefined
 export function createHttpContext({ fetch = globalThis.fetch, now = Date.now }: HttpOptions = {}): HttpContext {
   const limit = pLimit(maxConcurrentRequests);
 
-  async function fetchJson(sourceUrl: string): Promise<JsonRequestResult> {
+  async function fetchJson(sourceUrl: string, options: RequestOptions): Promise<JsonRequestResult> {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), requestTimeoutMs);
-    const metadata = () => ({ sourceUrl, checkedAt: new Date(now()).toISOString() });
+    const sourceUrls: string[] = [];
+    const metadata = () => ({ sourceUrl, sourceUrls, checkedAt: new Date(now()).toISOString() });
     let httpStatus: number | null = null;
 
     try {
-      const response = await fetch(sourceUrl, { signal: controller.signal, redirect: 'manual' });
-      httpStatus = response.status;
+      const headers = options.accept ? { accept: options.accept } : undefined;
+      for (;;) {
+        httpStatus = null;
+        sourceUrls.push(sourceUrl);
+        const response = await fetch(sourceUrl, { signal: controller.signal, redirect: 'manual', headers });
+        httpStatus = response.status;
 
-      if (response.status === 429) {
-        void response.body?.cancel().catch(() => {});
-        const retryAfterSeconds = parseRetryAfter(response.headers.get('retry-after'), now());
-        return { ...metadata(), kind: 'rate_limited', httpStatus: 429, retryAfterSeconds };
-      }
+        if (response.status === 429) {
+          void response.body?.cancel().catch(() => {});
+          const retryAfterSeconds = parseRetryAfter(response.headers.get('retry-after'), now());
+          return { ...metadata(), kind: 'rate_limited', httpStatus: 429, retryAfterSeconds };
+        }
 
-      if (redirectStatuses.has(httpStatus)) {
-        void response.body?.cancel().catch(() => {});
-        return { ...metadata(), kind: 'redirect', httpStatus, location: response.headers.get('location') };
-      }
+        if (redirectStatuses.has(httpStatus)) {
+          void response.body?.cancel().catch(() => {});
+          const location = response.headers.get('location');
+          const next = location && URL.canParse(location, sourceUrl) ? new URL(location, sourceUrl) : null;
+          if (next && sourceUrls.length <= maxRedirects && !sourceUrls.includes(next.href) && options.canRedirectTo?.(next)) {
+            controller.signal.throwIfAborted();
+            sourceUrl = next.href;
+            continue;
+          }
+          return { ...metadata(), kind: 'redirect', httpStatus, location };
+        }
 
-      try {
-        const data: unknown = await response.json();
-        return { ...metadata(), kind: 'json', httpStatus, headers: response.headers, data };
-      } catch (error) {
-        if (error instanceof SyntaxError) return { ...metadata(), kind: 'invalid_json', httpStatus };
-        throw error;
+        try {
+          const data: unknown = await response.json();
+          return { ...metadata(), kind: 'json', httpStatus, headers: response.headers, data };
+        } catch (error) {
+          if (error instanceof SyntaxError) return { ...metadata(), kind: 'invalid_json', httpStatus };
+          throw error;
+        }
       }
     } catch {
       const kind = controller.signal.aborted ? 'timeout' : 'network_error';
@@ -84,5 +105,5 @@ export function createHttpContext({ fetch = globalThis.fetch, now = Date.now }: 
     }
   }
 
-  return { now, requestJson: (sourceUrl) => limit(() => fetchJson(sourceUrl)) };
+  return { now, runLimited: limit, requestJson: (sourceUrl, options = {}) => limit(() => fetchJson(sourceUrl, options)) };
 }

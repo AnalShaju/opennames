@@ -11,7 +11,7 @@ const npmInput = nonEmptyName.max(214).regex(/^(?:@[a-z0-9._~!'()*-]+\/)?[a-z0-9
 const npmReservedNames = new Set(['node_modules', 'favicon.ico']);
 const pypiInput = nonEmptyName.regex(/^[a-z0-9](?:[a-z0-9._-]*[a-z0-9])?$/i);
 
-function normalizeHostname(input: string): string | null {
+export function normalizeHostname(input: string): string | null {
   // Check for URL syntax before conversion so a path or port cannot be silently discarded.
   const parsed = hostnameInput.safeParse(input);
   if (!parsed.success) return null;

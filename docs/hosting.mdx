@@ -1,0 +1,59 @@
+---
+title: Self-hosting and deployment
+description: Run DomainKit behind HTTPS, protect the service and verify the public endpoint.
+---
+
+## Prepare an origin
+
+Choose a managed Node.js 22+ process or container with a private network interface, a public DNS name and an HTTPS reverse proxy. The proxy must support streaming and preserve MCP headers. Use a trusted TLS certificate for the public name. The Node listener speaks HTTP on the private side. Firewall it from the internet.
+
+Set the following environment variables in the hosting service. Replace `https://mcp.example.com/mcp` with your real endpoint.
+
+| Variable | Setting |
+| --- | --- |
+| `MCP_URL` | Required absolute HTTPS URL with exactly the path `/mcp`. Omit credentials, query and fragment. Use the same value for the website build. |
+| `HOST` | Bind IP. Defaults to `127.0.0.1` for a same-host proxy. Set a private interface or `0.0.0.0` only with network isolation. |
+| `PORT` | Private listener port, default `3000`. |
+| `TRUSTED_PROXY_IP` | Exact socket address of the immediate proxy. When set, only this peer can connect and it must overwrite `X-Real-IP` with a single client IP. Without this setting, limits apply to the socket peer, so all users behind a proxy can share one quota. |
+| `WHOIS_IE` | Defaults to `false`. Set `true` only after verifying .ie policy and outbound TCP 43. |
+
+Use `npm ci` and `npm run build` in the build stage. Keep `dist/mcp.js`, `package.json`, the lockfile and production dependencies in the runtime image. Use `npm ci --omit=dev` for a separate runtime stage. Start the process with `npm start`. Allow DNS and egress to IANA, authoritative registry services, npm and PyPI. Keep internal addresses and infrastructure metadata inaccessible from registry traffic.
+
+## Configure HTTPS
+
+This Nginx example assumes a dedicated TLS virtual host with the certificate already configured. Nginx directly receives internet traffic on that host. Use `TRUSTED_PROXY_IP=127.0.0.1` for this example. Reject unknown hosts at the edge and configure global and per-client rate limits there too.
+
+```nginx
+location = /mcp {
+    client_max_body_size 16k;
+    proxy_pass http://127.0.0.1:3000;
+    proxy_http_version 1.1;
+    proxy_set_header Host $http_host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header Connection "";
+    proxy_buffering off;
+    proxy_cache off;
+    proxy_read_timeout 65s;
+}
+location / {
+    return 404;
+}
+```
+
+Ensure the forwarded Host matches the public URL, including any nonstandard port. If a request includes Origin, it must match the configured HTTPS origin. Do not trust incoming forwarding headers. If another load balancer sits in front, configure your proxy to derive the address only from trusted infrastructure. For dynamic proxy pools, enforce client quotas at the edge and account for shared upstream addresses.
+
+## Capacity and privacy
+
+Each process allows 60 requests per client address and 600 total in a fixed one-minute window. Discovery and protocol messages count. The server admits 12 active requests and 128 connections. Header and request body limits are 16 KiB each. Header and request receipt deadlines are 10 and 15 seconds. The socket idle timeout is 60 seconds.
+
+HTTP 403 means host, origin or proxy validation failed. Check the route for 404 and request size for 413. Respect `Retry-After` on 429 and 503. A plain browser GET may receive 405 because discovery uses MCP messages.
+
+These counters reset on restart and are independent across replicas. Set aggregate quotas, connection limits, memory limits and flood protection at the edge or host. Monitor latency, error rates, memory and upstream throttling. Avoid logging request bodies, full registry responses or names. Drain traffic before stopping the process. Shutdown allows 30 seconds before forcing connections closed.
+
+## Verify and publish
+
+1. Run the repository checks in the README. Deploy the service behind TLS and set `MCP_URL` in the verification environment, which needs development dependencies.
+2. Run `npm run test:mcp`. The official SDK client discovers exactly six tools, calls each against real registries, compares JSON with structured results and checks invalid input. A registry outage can fail this test. Inspect the failed provider before advertising the endpoint.
+3. Test invalid hosts, body limits, timeouts, concurrency and quota recovery in controlled staging. Check logs for unintended data collection. Confirm the runtime has adequate memory for large registry documents.
+4. Run `npm run build:website` with the verified `MCP_URL` and serve `website/dist` as static assets. Omitting it produces a preview with Copy disabled. Rebuild whenever the URL changes. The Mintlify root is `docs/`.
+5. Verify both Copy buttons, setup links and a real tool call in every client you plan to advertise. Record app version, account restrictions, date and outcome. Update the public status and setup pages only after verification. Roll back service and website together if the public checks regress.
