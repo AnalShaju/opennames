@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>domainkit — Domain intelligence for every agent.</title>
+  <meta name="description" content="Give your AI agents access to real domain, npm and PyPI data with a single open-source toolkit.">
+  <link rel="icon" href="./mark.svg">
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./main.js"></script>
+</head>
+<body id="top">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="star" viewBox="0 0 24 24"><path d="m12 2 3.1 6.4 7 1-5.1 5 1.2 7-6.2-3.3-6.2 3.3 1.2-7-5.1-5 7-1Z"/></symbol>
+    <symbol id="copy" viewBox="0 0 24 24"><path d="M15 4H4v11"/><path d="M9 9h11v11H9z"/></symbol>
+  </svg>
+  <header>
+    <a class="brand" href="#top"><img src="./mark.svg" width="22" height="22" alt="">domainkit</a>
+    <button class="menu" aria-label="Menu" aria-controls="links" aria-expanded="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18M3 17h18"/></svg>
+    </button>
+    <nav id="links" aria-label="Main">
+      <a href="#how">How it works</a>
+      <a href="#tools">Tools</a>
+      <button data-dialog="docs">Docs</button>
+      <a href="https://github.com/AnalShaju/domainkit"><svg aria-hidden="true"><use href="#star"/></svg>Star on GitHub</a>
+    </nav>
+    <a href="#connect" class="connect-link">Connect</a>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="headline">
+      <div class="badge dot">Open source · MIT · v0.1</div>
+      <h1 id="headline">Domain intelligence <span>for every agent.</span></h1>
+      <p class="subtitle">Give your AI agents access to real domain, npm and PyPI data with a single open-source toolkit.</p>
+      <div id="connect">
+        <div class="connection-head">
+          <span data-label>Example URL · Not live</span>
+          <a href="#docs" data-dialog="docs">Setup guide</a>
+        </div>
+        <div class="endpoint">
+          <code data-endpoint></code>
+          <button class="copy" disabled><svg aria-hidden="true"><use href="#copy"/></svg><span aria-live="polite">Copy</span></button>
+        </div>
+      </div>
+      <p class="hint">Streamable HTTP · No DomainKit account or API key needed</p>
+    </section>
+
+    <section class="agents" aria-label="Remote MCP clients">
+      <p>Remote MCP clients to try · Compatibility testing pending</p>
+      <ul>
+        <li><span aria-hidden="true"><img src="/logos/claude-code.svg" width="24" height="24" alt=""></span>Claude Code</li>
+        <li><span aria-hidden="true"><img src="/logos/claude.svg" width="22" height="22" alt=""></span>Claude</li>
+        <li><span aria-hidden="true"><img src="/logos/cursor.svg" width="22" height="22" alt=""></span>Cursor</li>
+        <li><span aria-hidden="true"><img src="/logos/codex.svg" width="26" height="26" alt=""></span>Codex</li>
+        <li><span aria-hidden="true"><img src="/logos/chatgpt.svg" width="22" height="22" alt=""></span>ChatGPT</li>
+        <li><span aria-hidden="true"><img src="/logos/gemini-color.svg" width="22" height="22" alt=""></span>Gemini CLI</li>
+        <li><span aria-hidden="true"><img src="/logos/opencode.svg" width="22" height="22" alt=""></span>OpenCode</li>
+        <li><span aria-hidden="true"><img src="/logos/openclaw-color.svg" width="22" height="22" alt=""></span>OpenClaw</li>
+      </ul>
+    </section>
+
+    <section id="how">
+      <p class="dot">How it works</p>
+      <h2>One question. <span>Every registry checked.</span></h2>
+      <div class="walkthrough">
+        <div class="examples">
+          <button aria-pressed="false">
+            <code>01 · name_check</code>Name a new project
+            <span>Check one name across domains, npm and PyPI.</span>
+          </button>
+          <button aria-pressed="false">
+            <code>02 · domain_lookup</code>Research a domain
+            <span>Check the registrar and expiration date when available.</span>
+          </button>
+          <button aria-pressed="true">
+            <code>03 · npm + pypi</code>Check package names
+            <span>Look for existing packages before you publish.</span>
+          </button>
+        </div>
+        <div class="demo">
+          <section aria-label="Agent session">
+            <div class="session-head">Agent session
+              <button id="autoplay" aria-label="Pause demo" title="Pause demo">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14m8-14v14"/></svg>
+              </button>
+              <button id="replay">Run again</button>
+            </div>
+            <div class="session-body">
+              <p class="question"></p>
+              <p class="used">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6a5 5 0 0 1 6-1l-3 3 2 2 3-3a5 5 0 0 1-6 6l-8 8-3-3 8-8a5 5 0 0 1 1-4Z"/></svg>
+                Used <code></code>
+              </p>
+              <ul class="results" aria-live="polite"></ul>
+            </div>
+          </section>
+          <p>Example output. Real results include source URLs and timestamps.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="tools">
+      <div class="tools-head">
+        <div>
+          <p class="dot">Tools</p>
+          <h2>Six tools. <span>Nothing extra.</span></h2>
+        </div>
+        <p>One MCP connection gives your agent access to domain records, npm packages and PyPI projects.</p>
+      </div>
+      <ul class="tools">
+        <li>
+          <img src="/tools/search.svg" alt="">
+          <h3>name_check</h3>
+          One name across domains, npm and PyPI in a single call.
+        </li>
+        <li>
+          <img src="/tools/globe.svg" alt="">
+          <h3>domain_lookup</h3>
+          Status, dates, registrar and nameservers for one domain.
+        </li>
+        <li>
+          <img src="/tools/list.svg" alt="">
+          <h3>domain_bulk</h3>
+          Up to 25 domains at once, each with its own result.
+        </li>
+        <li>
+          <span class="registry-icon"><img class="npm-logo" src="/tools/npm.svg" alt=""></span>
+          <h3>npm_lookup</h3>
+          Whether a package exists, its latest version and repo.
+        </li>
+        <li>
+          <span class="registry-icon"><img class="pypi-logo" src="/tools/pypi.svg" alt=""></span>
+          <h3>pypi_lookup</h3>
+          PyPI lookup using the official name rules.
+        </li>
+        <li>
+          <img src="/tools/tag.svg" alt="">
+          <h3>supported_tlds</h3>
+          Every extension with a public RDAP service, from IANA.
+        </li>
+      </ul>
+    </section>
+
+    <section class="cta">
+      <h2>Connect your agent. <span>One MCP endpoint.</span></h2>
+      <div>
+        <span data-label>Example URL · Not live</span>
+        <div class="endpoint">
+          <code data-endpoint></code>
+          <button class="copy" disabled><span aria-live="polite">Copy</span></button>
+        </div>
+        <a href="https://github.com/AnalShaju/domainkit"><svg aria-hidden="true"><use href="#star"/></svg>Star on GitHub</a>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="footer-links">
+      <div>
+        <a class="brand" href="#top">domainkit</a>
+        <p>Domain and package lookups for AI agents and chat apps.</p>
+      </div>
+      <nav aria-label="Product">
+        <h3>Product</h3>
+        <a href="#how">How it works</a>
+        <a href="#tools">Tools</a>
+        <button data-dialog="docs">Docs</button>
+      </nav>
+      <nav aria-label="Connect">
+        <h3>Connect</h3>
+        <a href="#connect">MCP endpoint</a>
+        <a href="#docs" data-dialog="docs">Setup guide</a>
+      </nav>
+      <nav aria-label="Community">
+        <h3>Community</h3>
+        <a href="https://github.com/AnalShaju/domainkit">GitHub</a>
+        <a href="https://x.com/intent/tweet?url=https%3A%2F%2Fgithub.com%2FAnalShaju%2Fdomainkit" aria-label="Share on X">X</a>
+        <button data-dialog="license">MIT License</button>
+      </nav>
+    </div>
+    <div class="wordmark" aria-hidden="true">domainkit</div>
+  </footer>
+
+  <dialog id="docs" aria-labelledby="docs-title">
+    <form method="dialog"><h2 id="docs-title">MCP setup</h2><button>Close</button></form>
+    <p data-preview>The public endpoint is not live yet. The URL below is an example only.</p>
+    <h3>1. Add a remote server</h3>
+    <p>Open the MCP or connector settings in your app. Name the connection DomainKit and choose Streamable HTTP.</p>
+    <h3>2. Enter the server URL</h3>
+    <pre data-endpoint></pre>
+    <p>Choose no authentication and save. Your app or workspace may restrict custom connections.</p>
+    <h3>3. Try a lookup</h3>
+    <p>Enable DomainKit in a chat and ask “Use DomainKit to check example.com and show the sources.”</p>
+    <p>A missing record doesn’t guarantee you can register a name. An <code>unknown</code> result means the registry check was inconclusive.</p>
+    <a href="https://github.com/AnalShaju/domainkit/blob/main/docs/setup.mdx">Setup by app ↗</a>
+  </dialog>
+  <dialog id="license" aria-labelledby="license-title">
+    <form method="dialog"><h2 id="license-title">MIT License</h2><button>Close</button></form>
+    <pre></pre>
+  </dialog>
+</body>
+</html>

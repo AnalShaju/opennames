@@ -1,10 +1,9 @@
 import { defineConfig } from 'tsup';
 
 export default defineConfig({
-  entry: { index: 'src/core/index.ts' },
+  entry: { mcp: 'src/mcp/bin.ts' },
   format: ['esm'],
   platform: 'node',
   target: 'node22',
-  dts: true,
   clean: true,
 });

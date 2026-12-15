@@ -1,0 +1,178 @@
+import license from '../LICENSE?raw';
+
+const menu = document.querySelector('.menu');
+const links = document.querySelector('#links');
+
+function setMenu(open) {
+  menu.setAttribute('aria-expanded', String(open));
+  links.classList.toggle('open', open);
+}
+
+menu.addEventListener('click', () => setMenu(!links.classList.contains('open')));
+document.addEventListener('click', event => {
+  if (!menu.contains(event.target)) setMenu(false);
+});
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && links.classList.contains('open')) {
+    setMenu(false);
+    menu.focus();
+  }
+});
+
+document.querySelector('#license pre').textContent = license.replace(/^MIT License\s*/, '');
+for (const button of document.querySelectorAll('[data-dialog]')) {
+  const dialog = document.getElementById(button.dataset.dialog);
+  button.addEventListener('click', event => {
+    event.preventDefault();
+    dialog.showModal();
+  });
+}
+
+const endpoint = import.meta.env.MCP_URL;
+for (const field of document.querySelectorAll('[data-endpoint]')) {
+  field.textContent = endpoint || 'https://mcp.example.com/mcp';
+}
+if (endpoint) {
+  document.querySelector('[data-preview]').hidden = true;
+  for (const label of document.querySelectorAll('[data-label]')) label.textContent = 'Remote MCP endpoint';
+}
+
+const copyTimers = new Map();
+function resetCopy(button) {
+  clearTimeout(copyTimers.get(button));
+  button.querySelector('span').textContent = 'Copy';
+}
+
+for (const button of document.querySelectorAll('.copy')) {
+  button.disabled = !endpoint;
+  button.addEventListener('click', async () => {
+    const code = button.parentElement.querySelector('code');
+    const label = button.querySelector('span');
+    resetCopy(button);
+    try {
+      await navigator.clipboard.writeText(code.textContent);
+      label.textContent = 'Copied';
+    } catch {
+      window.getSelection().selectAllChildren(code);
+      label.textContent = 'Copy manually';
+    }
+    copyTimers.set(button, setTimeout(() => resetCopy(button), 1800));
+  });
+}
+
+// The agent session illustrates the response format with fixed example data.
+const examples = [
+  {
+    question: 'Can I use "QuillStack" for a new project?',
+    call: 'name_check("quillstack")',
+    rows: [['quillstack.com', 'registered'], ['npm/quillstack', 'not_found'], ['pypi/quillstack', 'not_found']],
+  },
+  {
+    question: 'When was example.com registered?',
+    call: 'domain_lookup("example.com")',
+    rows: [['example.com', 'registered'], ['created', '1995-08-14'], ['expires', '2027-08-13']],
+  },
+  {
+    question: 'Does "Quill_Stack" exist on npm or PyPI?',
+    call: 'npm_lookup("quill_stack") + pypi_lookup("Quill_Stack")',
+    rows: [['npm/quill_stack', 'not_found', 'npm'], ['pypi name', 'quill-stack'], ['pypi/quill-stack', 'not_found', 'pypi']],
+  },
+];
+
+const choices = [...document.querySelectorAll('.examples button')];
+const results = document.querySelector('.results');
+const session = document.querySelector('.session-body');
+const question = session.querySelector('.question');
+const used = session.querySelector('.used');
+const autoplay = document.querySelector('#autoplay');
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+let selected = 2;
+let timer;
+let inView = false;
+let paused = false;
+
+function showAnswer(index, animate) {
+  const [, result, source] = examples[selected].rows[index];
+  const row = results.children[index];
+  const value = row.querySelector('span');
+  if (source) {
+    const registry = document.createElement('small');
+    registry.textContent = source;
+    value.before(registry);
+  }
+  value.textContent = result;
+  value.className = result === 'not_found' ? 'dot missing' : '';
+  if (animate) value.classList.add('answer');
+}
+
+function renderRows() {
+  const rows = examples[selected].rows.map(([name]) => {
+    const row = document.createElement('li');
+    row.textContent = name;
+    const value = document.createElement('span');
+    value.textContent = 'checking';
+    value.className = 'checking';
+    row.append(value);
+    return row;
+  });
+  results.replaceChildren(...rows);
+}
+
+// A single timer owns both the result sequence and the next example.
+function playExample(index, manual = false) {
+  clearTimeout(timer);
+  session.getAnimations({ subtree: true }).forEach(animation => animation.cancel());
+  selected = index;
+  const example = examples[index];
+  const cycle = inView && !document.hidden && !paused && !reducedMotion.matches;
+  choices.forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)));
+  results.setAttribute('aria-live', manual ? 'polite' : 'off');
+  question.textContent = example.question;
+  used.querySelector('code').textContent = example.call;
+  renderRows();
+  if (!cycle && !manual) {
+    example.rows.forEach((_, i) => showAnswer(i, false));
+    return;
+  }
+
+  if (!reducedMotion.matches) {
+    [question, used, results].forEach((element, i) => {
+      element.animate(
+        [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'translateY(0)' }],
+        { duration: 300, delay: i * 320, easing: 'ease-out', fill: 'backwards' },
+      );
+    });
+  }
+
+  let next = 0;
+  function revealNext() {
+    showAnswer(next++, true);
+    if (next < example.rows.length) {
+      timer = setTimeout(revealNext, 600);
+    } else if (cycle) {
+      timer = setTimeout(() => playExample((selected + 1) % examples.length), 3400);
+    }
+  }
+  timer = setTimeout(revealNext, reducedMotion.matches ? 250 : 1200);
+}
+
+autoplay.addEventListener('click', () => {
+  paused = !paused;
+  autoplay.title = paused ? 'Play demo' : 'Pause demo';
+  autoplay.setAttribute('aria-label', autoplay.title);
+  autoplay.querySelector('path').setAttribute('d', paused ? 'M7 4l12 8-12 8Z' : 'M8 5v14m8-14v14');
+  playExample(selected);
+});
+choices.forEach((button, i) => button.addEventListener('click', () => playExample(i, true)));
+document.querySelector('#replay').addEventListener('click', () => playExample(selected, true));
+document.addEventListener('visibilitychange', () => playExample(selected));
+reducedMotion.addEventListener('change', () => playExample(selected));
+
+const preview = new IntersectionObserver(entries => {
+  const visible = entries.at(-1).intersectionRatio >= 0.4;
+  if (visible === inView) return;
+  inView = visible;
+  playExample(selected);
+}, { threshold: 0.4 });
+playExample(selected);
+preview.observe(session);

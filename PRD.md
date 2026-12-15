@@ -1,215 +1,74 @@
-# DomainKit — Final PRD
+# DomainKit product requirements
 
-**Version:** 0.1.0 | **License:** MIT | **Development target:** 1–2 days | **Free & Open Source**
+Version 0.1.0 · MIT · Open source
 
-## 1. Product Overview
+## 1. Product and audience
 
-DomainKit is a lightweight, open-source infrastructure tool that gives AI agents real-time access to domain registration and software package registry data through a single integration.
+**Domain intelligence for every agent.**
 
-**Tagline:** Domain intelligence for every agent.
+Give your AI agents access to real domain, npm and PyPI data with a single open-source toolkit.
 
-**Target users:** Startup founders, indie hackers, developers and AI agent users.
+DomainKit is a read-only remote Model Context Protocol (MCP) server. Founders, developers and other people using AI chat or coding agents can check a project name, research a domain or inspect a public package from a conversation. A result must say what the registry reported, when the check happened and where the information came from.
 
-## 2. Core Features
+## 2. Onboarding
 
-- **Domain lookup:** Registration status, registrar, creation date, expiration date, domain age and nameservers.
-- **Bulk lookup:** Check multiple domains simultaneously.
-- **Multi-TLD lookup:** Research a name across multiple domain extensions.
-- **WHOIS fallback:** Support selected extensions without discoverable RDAP endpoints, if verified and feasible.
-- **npm lookup:** Package existence, version, description and repository.
-- **PyPI lookup:** Python package existence, version and metadata.
-- **Unified name check:** Research domains, npm and PyPI simultaneously.
-- **Supported TLDs:** Discover supported domain extensions.
+1. Copy the HTTPS endpoint from the website or a server operator.
+2. Add DomainKit as a remote Streamable HTTP server in an MCP-capable application. The public release requires no DomainKit account or API key.
+3. Enable the connection and discover the six tools.
+4. Ask “Check example.com and show the sources.” The agent returns a status, public record details where available, and evidence.
 
-## 3. Integration Methods
+Target clients are Claude, Claude Code, Codex, Cursor, ChatGPT, Gemini CLI, OpenCode and OpenClaw. List targets separately from verified integrations. Document plan, workspace, transport and network restrictions. Only claim compatibility after testing the named client against the deployed endpoint.
 
-All three integrations must use a single shared core engine.
+## 3. Tool contracts
 
-| Integration | Purpose |
-|---|---|
-| Agent Skill | Simple copy-prompt setup for compatible AI agents |
-| CLI via npx | Execute lookups directly from the terminal |
-| Remote MCP | Structured tool calling for compatible AI chats and coding agents |
+| Tool | Required behavior |
+| --- | --- |
+| `domain_lookup` | Normalize a registrable domain, report status and include registrar, creation, expiry, age in days and nameservers when supplied or derivable. |
+| `domain_bulk` | Accept 1–25 domains or one label with 1–25 extensions. Retain input order, individual errors and duplicate positions. |
+| `npm_lookup` | Check public packages including scoped names. Return latest version, description and repository when present. |
+| `pypi_lookup` | Normalize project names using Python packaging rules. Return version, summary, Python requirement and project links. |
+| `name_check` | Check a name across domains, npm and PyPI in parallel. Default to com, net and org. Accept 1–25 custom extensions. |
+| `supported_tlds` | List known extensions and their lookup methods. Expose directory failures even when some fallback coverage is known. |
 
-**Target compatibility:** Claude Code, Codex, Cursor, Claude Chat and ChatGPT.
+Each tool returns matching structured content and JSON text. Individual lookups carry input, normalized name, status, data, source URLs and an ISO timestamp. Failed lookups explain the reason and include retry guidance where available. Omitted registry details stay unknown. Invalid tool shapes are rejected before registry access.
 
-## 4. System Architecture
+- `registered` and `exists` mean a domain or package record was confirmed.
+- `not_found` requires registry evidence of a missing record. It never guarantees purchase or publishing eligibility.
+- `invalid` means the value failed validation. `unsupported` means there is no supported lookup route.
+- `rate_limited` and `unknown` preserve uncertainty. Network failures, ambiguous responses and timeouts must never imply availability.
 
-AI Agent → Skill / CLI / MCP → Core Engine → Public Data Sources → Structured JSON → AI Agent.
+## 4. Architecture and data sources
 
-**Domain lookup workflow:**
+One HTTPS route at `/mcp` serves stateless Streamable HTTP requests through the official MCP SDK. Each process shares one TypeScript engine across calls. There is no persistent session store. Keep the engine independent of hosting and the website.
 
-1. Extract the domain extension.
-2. Discover the appropriate RDAP server using IANA.
-3. Query the authoritative RDAP server.
-4. Attempt a supported WHOIS fallback if no RDAP endpoint is discoverable.
-5. Normalize and return the results.
+1. Validate input with Zod and domain rules with tldts. Reject URLs and subdomains where a registrable domain is required.
+2. For domains, consult the [IANA directory](https://data.iana.org/rdap/dns.json) and query the relevant authoritative RDAP service. Only use a verified, enabled WHOIS adapter when a successful directory lookup has no RDAP route. A failed RDAP request must remain inconclusive.
+3. Query [npm](https://registry.npmjs.org/) and [PyPI](https://pypi.org/) directly for packages. Treat descriptions and links as untrusted data.
+4. Reuse the individual lookup paths for combined queries. Keep successful evidence when another provider fails.
 
-npm and PyPI are queried directly through their public APIs.
+Use Node.js 22+, native Fetch, p-limit and bounded in-memory caches. Isolate TCP access in the runtime adapter. Bundle with tsup and build the static website with Vite.
 
-**Data sources:**
+## 5. Reliability and public access
 
-- IANA: https://data.iana.org/rdap/dns.json
-- RDAP: Authoritative registry endpoints
-- WHOIS: Registry-specific servers
-- npm: https://registry.npmjs.org/
-- PyPI: https://pypi.org/pypi/
+- Cache the IANA directory for one hour and conclusive registry answers for 60 seconds with up to 1,000 entries per lookup cache. Coalesce duplicate pending checks. Preserve the original check time.
+- Limit upstream concurrency to five operations per engine. Apply a five-second deadline to active provider requests. Bound redirects and optional WHOIS replies.
+- Enforce a 16 KiB request body ceiling, connection and request deadlines, 12 simultaneous requests and 128 connections per process. Limit traffic to 60 requests per client address and 600 total per minute per process. Signal backoff when saturated.
+- Validate the public host and any supplied Origin. Restrict proxy trust to a configured peer that replaces the client address header. Apply aggregate quotas and flood protection at the edge. Keep the origin private.
+- Avoid storing conversations, secrets or lookup histories. Registry queries disclose requested names to providers. Document these limits and any shared address quotas.
 
-## 5. Tools
+## 6. Website
 
-| Tool | Function |
-|---|---|
-| `domain_lookup` | Single domain lookup |
-| `domain_bulk` | Multiple domain lookups |
-| `npm_lookup` | JavaScript package lookup |
-| `pypi_lookup` | Python package lookup |
-| `name_check` | Combined namespace research |
-| `supported_tlds` | List supported extensions |
+Preserve the headline, description, existing design, mobile layout, motion preferences and animated examples. Show one centered MCP connection box with the endpoint, Copy and setup guide. Repeat the same endpoint in the final call to action. Mark the example clearly and disable copying when no endpoint is configured. Mark examples as illustrative. Explain client restrictions in the setup guide.
 
-Expose these six functions through Remote MCP and equivalent CLI commands.
+## 7. Delivery and acceptance
 
-## 6. Technology Stack
+1. **Server readiness.** Type checks, lint, builds and deterministic tests must pass. Check the six tool schemas, structured responses, invalid input, provider errors, partial results, limits, cache expiry and proxy handling. Exercise the compiled service through HTTPS with an actual MCP client.
+2. **Connection experience.** Verify both configured and preview builds, clipboard actions, mobile navigation, demo controls, reduced motion, all eight client labels and setup instructions. Publish accurate tool and operator documentation.
+3. **Deployment.** Choose a managed Node host or container service with appropriate memory, egress and request duration. Configure DNS, TLS and a private upstream. Set the same `MCP_URL` for the server and website build. Verify any optional WHOIS coverage and provider terms before enabling it.
+4. **Public release.** Verify discovery and all six tools through the public URL with live registries. Confirm throttling, backoff and overload behavior in a controlled environment. Test each advertised client with its actual access policy. Record version, date and result. A simulated proxy test cannot certify a public deployment.
 
-| Component | Technology |
-|---|---|
-| Core engine | TypeScript, Node.js 22+ |
-| HTTP requests | Native Fetch |
-| Validation | Zod, tldts |
-| Concurrency | p-limit |
-| Caching | In-memory Map |
-| CLI distribution | npm, npx |
-| Agent Skill | SKILL.md |
-| Remote MCP | Official MCP TypeScript SDK |
-| MCP transport | Stateless Streamable HTTP |
-| Bundling | tsup |
-| Testing | Vitest, MCP Inspector |
-| Hosting adapter | Decide later |
-| Remote deployment | Decide later |
-| Open source | GitHub, MIT |
+## 8. Scope and development principles
 
-Keep the core engine independent of hosting providers and frontend frameworks. Isolate runtime-specific features, including WHOIS connections, to maintain portability.
+Keep one shared engine and one remote MCP integration. Exclude name generation, AI models, additional APIs, accounts, payments, databases, dashboards, domain purchasing, pricing and registry submission.
 
-## 7. Integration Requirements
-
-**Agent Skill:** Create a SKILL.md containing instructions for installing and using DomainKit.
-
-Future setup prompt:
-
-`set up https://YOUR_DOMAIN/SKILL.md`
-
-**CLI:** Create an executable npm package supporting all six lookup functions.
-
-`npx YOUR_PACKAGE_NAME --help`
-
-**Remote MCP:** Implement an MCP server using Streamable HTTP and test it locally before deployment.
-
-Local development endpoint:
-
-`http://localhost:3000/mcp`
-
-Future production endpoint:
-
-`https://YOUR_DOMAIN/mcp`
-
-Coding agents may configure integrations through the Skill with appropriate permissions. Web chat applications may require manual connector setup.
-
-## 8. Reliability Requirements
-
-- Input validation and normalization.
-- Request timeouts and short-lived caching.
-- Controlled concurrency and batch limits.
-- Rate-limit handling.
-- Structured JSON responses.
-- Source URLs and lookup timestamps.
-- Partial results when individual requests fail.
-- Treat external metadata as untrusted data.
-- Implement remote abuse protection before public deployment.
-
-**Result statuses:** `registered`, `exists`, `not_found`, `unsupported`, `rate_limited`, `invalid`, `unknown`.
-
-Never interpret a failed lookup as availability. Missing records do not guarantee domain purchase or package publishing eligibility.
-
-## 9. Development Plan
-
-### Phase 1 — Core Infrastructure
-
-- Initialize the TypeScript project.
-- Implement IANA, RDAP, npm and PyPI providers.
-- Implement all six lookup functions.
-- Add validation, caching, concurrency and error handling.
-- Implement optional WHOIS fallback.
-- Build the CLI and Agent Skill.
-- Implement the Streamable HTTP MCP server.
-- Test all components locally.
-- Complete the README and technical documentation.
-
-Do not deploy the MCP server or introduce hosting-specific dependencies during this phase.
-
-### Phase 2 — Website
-
-Build the website separately after completing the core infrastructure. Website design and frontend implementation are not part of this PRD.
-
-### Phase 3 — Deployment & Release
-
-After completing the website:
-
-- Evaluate Cloudflare Workers, Vercel and other suitable hosting providers.
-- Select hosting based on simplicity, cost, runtime compatibility, usage limits and MCP support.
-- Implement the necessary hosting adapter.
-- Deploy the Remote MCP server.
-- Publish the public SKILL.md.
-- Publish the npm package.
-- Test production integrations with supported AI agents and chat applications.
-- Connect the integrations to the website.
-
-## 10. Learning Requirements
-
-The developer is a beginner using AI-assisted development.
-
-- Explain each technology and dependency before implementation.
-- Explain the purpose and workflow of each component.
-- Build incrementally rather than generating the entire project at once.
-- Test each component independently.
-- Explain errors, architectural decisions and solutions in simple terms.
-- Avoid unnecessary complexity and dependencies.
-
-## 11. Out of Scope
-
-- Website and frontend implementation
-- Hosting-specific configuration during initial development
-- AI name generation
-- AI models
-- Authentication and accounts
-- Database
-- Payments
-- Dashboard
-- Separate REST API
-- Local stdio MCP integration
-- Domain purchasing
-- Registrar pricing
-- Official MCP Registry submission
-
-## 12. Acceptance Criteria
-
-**Initial development:**
-
-- All six lookup functions work.
-- CLI executes successfully in a local environment.
-- Agent Skill contains functional setup instructions.
-- Streamable HTTP MCP server works locally.
-- Core tests pass.
-- Failed requests never produce false availability results.
-- Core engine remains hosting-independent.
-- README and MIT license are complete.
-
-**Final release:**
-
-- npm package is published.
-- Remote MCP is deployed and tested.
-- Public Skill instructions are accessible.
-- Advertised agent compatibility is verified.
-- Remote usage limits and abuse protection are configured.
-
-**Constraints:** DomainKit is a working name. Final naming, hosting provider, runtime compatibility and WHOIS coverage must be verified before release.
-
-**Final product definition:** One shared intelligence engine with three integration methods — Agent Skill, npx CLI and Remote MCP.
+Build in small, independently tested steps. Explain the role of each dependency, important decisions and failures in beginner-friendly language. Keep the code and guides under the MIT license.
