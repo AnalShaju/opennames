@@ -29,13 +29,12 @@ for (const button of document.querySelectorAll('[data-dialog]')) {
 }
 
 const endpoint = import.meta.env.MCP_URL;
+const pending = 'Public MCP URL pending';
+const setupPrompt = `Configure OpenNames as "opennames" using remote MCP over Streamable HTTP (${endpoint || pending}) with no authentication. Preserve existing MCP settings. Reuse a matching entry and ask before changing a different URL. Verify by listing all six tools and calling domain_lookup for example.com. Report the result or any error.`;
 for (const field of document.querySelectorAll('[data-endpoint]')) {
-  field.textContent = endpoint || 'https://mcp.example.com/mcp';
+  field.textContent = endpoint || pending;
 }
-if (endpoint) {
-  document.querySelector('[data-preview]').hidden = true;
-  for (const label of document.querySelectorAll('[data-label]')) label.textContent = 'Remote MCP endpoint';
-}
+document.querySelector('[data-preview]').hidden = Boolean(endpoint);
 
 const copyTimers = new Map();
 function resetCopy(button) {
@@ -47,18 +46,52 @@ for (const button of document.querySelectorAll('.copy')) {
   button.disabled = !endpoint;
   button.addEventListener('click', async () => {
     const code = button.parentElement.querySelector('code');
+    const value = code.textContent;
     const label = button.querySelector('span');
     resetCopy(button);
     try {
-      await navigator.clipboard.writeText(code.textContent);
+      await navigator.clipboard.writeText(value);
+      if (code.textContent !== value) return;
       label.textContent = 'Copied';
     } catch {
+      if (code.textContent !== value) return;
       window.getSelection().selectAllChildren(code);
       label.textContent = 'Copy manually';
     }
     copyTimers.set(button, setTimeout(() => resetCopy(button), 1800));
   });
 }
+
+const tabs = [...document.querySelectorAll('#connect [role=tab]')];
+const panel = document.querySelector('#connection');
+function selectTab(tab) {
+  for (const choice of tabs) {
+    choice.setAttribute('aria-selected', String(choice === tab));
+    choice.tabIndex = choice === tab ? 0 : -1;
+  }
+  const prompt = tab.id === 'prompt';
+  panel.setAttribute('aria-labelledby', tab.id);
+  panel.querySelector('code').textContent = prompt ? setupPrompt : endpoint || pending;
+  resetCopy(panel.querySelector('.copy'));
+  if (endpoint) {
+    document.querySelector('.hint').textContent = prompt
+      ? 'Copy and paste into your coding agent.'
+      : 'Add this URL to your app as a Streamable HTTP server.';
+  }
+}
+
+for (const tab of tabs) {
+  tab.addEventListener('click', () => selectTab(tab));
+  tab.addEventListener('keydown', event => {
+    const other = tabs.find(choice => choice !== tab);
+    const next = { ArrowLeft: other, ArrowRight: other, Home: tabs[0], End: tabs[1] }[event.key];
+    if (!next) return;
+    event.preventDefault();
+    next.focus();
+    selectTab(next);
+  });
+}
+selectTab(tabs[0]);
 
 // The agent session illustrates the response format with fixed example data.
 const examples = [

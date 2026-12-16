@@ -1,12 +1,12 @@
-# DomainKit remote MCP implementation plan
+# OpenNames remote MCP implementation plan
 
 **Goal** — Give agents and chat applications one hosted, read-only connection for six registry tools.
 
-**Architecture** — A TLS proxy forwards /mcp to a Node service. A stateless SDK handler creates tools per request and reuses one engine per process. The website displays the operator's configured HTTPS URL.
+**Architecture** — The verified Node transport serves /mcp behind a TLS proxy. Cloudflare Workers is the planned production host. A stateless SDK handler creates tools per request and reuses one engine per process. The website displays the operator's configured HTTPS URL.
 
 **Tech stack** — Node 22+, TypeScript, MCP SDK, Zod, Vite, Vitest and Playwright.
 
-**Spec** — [Product requirements](../../../PRD.md), revised for the owner's December 16 decision.
+**Scope** — One remote connection, as described in the [architecture guide](../../architecture.md).
 
 ## Global constraints
 
@@ -46,6 +46,7 @@ Keep the MIT license, development tools, visual design, hero copy, animation, np
 ## Verification record
 
 - Lint, type checking, the server build and the static website build passed. The distribution folder contains only `mcp.js`. The production dependency audit returned no known vulnerabilities.
-- 204 deterministic tests and seven Chrome tests passed. The desktop and mobile previews retain the hero and interactive session. The Mintlify theme configuration and all four documentation pages passed schema and compilation checks.
+- 206 deterministic tests and nine Chrome tests passed. Setup Prompt and MCP URL share one deployment setting. Changing tabs during a clipboard operation leaves the new tab’s copy label accurate. The desktop and mobile previews retain the hero and interactive session. All four documentation pages compiled and the README links and JSON examples passed validation.
 - The official SDK client discovered and called all six tools against the compiled service behind a temporary HTTPS proxy using live registries. This verifies the transport in isolation.
-- Public release remains pending. Configure a real `MCP_URL`, reverse proxy, TLS, edge protections and website build. Repeat the smoke test after deployment and verify each target client with the required account and workspace permissions.
+- Review identified that legacy message batches, disconnected clients and unnecessary change subscriptions could bypass or occupy request slots. Regression tests now cover single-message enforcement, reserving capacity through completion and a fixed tool list. The independent review stopped at a usage limit before its verdict. The author completed the checks.
+- Public release remains pending. Complete the [Cloudflare Workers deployment plan](../../hosting.mdx), confirm the HTTPS endpoint and build the website with the same `MCP_URL`. Repeat the smoke test after deployment and verify each target client with the required account and workspace permissions.

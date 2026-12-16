@@ -68,9 +68,10 @@ async function rpc(url: URL, method: string, params?: Record<string, unknown>) {
 it('advertises exactly six tools with object input and works without a session ID', async () => {
   await withServer(async (url) => {
     const initialized = await rpc(url, 'initialize', {
-      protocolVersion: '2025-06-18', clientInfo: { name: 'domainkit-test', version: '1.0.0' }, capabilities: {},
+      protocolVersion: '2025-06-18', clientInfo: { name: 'opennames-test', version: '1.0.0' }, capabilities: {},
     });
-    expect(initialized.message.result.serverInfo.name).toBe('domainkit');
+    expect(initialized.message.result.serverInfo.name).toBe('opennames');
+    expect(initialized.message.result.capabilities.tools.listChanged).toBe(false);
     expect(initialized.response.headers.get('mcp-session-id')).toBeNull();
 
     const listed = await rpc(url, 'tools/list');

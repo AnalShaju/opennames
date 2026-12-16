@@ -23,8 +23,20 @@ function clientAddress(request: IncomingMessage, proxyIp?: string) {
 
 export function createMcpServer(engine: ReturnType<typeof createEngine>, options: ServerOptions) {
   const { endpoint, proxyIp, perMinute = 60, maxActive = 12, now = Date.now } = options;
-  const handler = createMcpHandler(() => createMcpTools(engine), { legacy: 'stateless' });
-  const handleRequest = toNodeHandler(handler, { maxRequestBodySize: 16 * 1024 });
+  const handler = createMcpHandler(() => createMcpTools(engine), {
+    legacy: 'stateless', maxSubscriptions: 0, keepAliveMs: 0,
+  });
+  const handleRequest = toNodeHandler({
+    async fetch(request, context) {
+      // The adapter has bounded the body. Keep one RPC per quota unit, including for older clients.
+      if (request.method === 'POST' && (await request.clone().text()).trimStart().startsWith('[')) {
+        return Response.json({ jsonrpc: '2.0', id: null,
+          error: { code: -32600, message: 'Send one MCP message per request' } }, { status: 400 });
+      }
+      // Registry work runs to its own deadline. Keep its slot until it finishes even if the peer leaves.
+      return handler.fetch(new Request(request, { signal: null }), context);
+    },
+  }, { maxRequestBodySize: 16 * 1024 });
   const counts = new Map<string, number>();
   let resetAt = now() + 60_000;
   let total = 0;

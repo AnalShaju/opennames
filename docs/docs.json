@@ -1,11 +1,11 @@
 {
   "$schema": "https://mintlify.com/docs.json",
   "theme": "mint",
-  "name": "DomainKit",
+  "name": "OpenNames",
   "colors": { "primary": "#315AFF", "light": "#829AFF", "dark": "#2447D7" },
   "navigation": {
     "groups": [
-      { "group": "Use DomainKit", "pages": ["setup", "tools"] },
+      { "group": "Use OpenNames", "pages": ["setup", "tools"] },
       { "group": "Run the service", "pages": ["architecture", "hosting"] }
     ]
   }

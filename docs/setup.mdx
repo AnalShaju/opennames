@@ -1,26 +1,32 @@
 ---
-title: Connect DomainKit
+title: Connect OpenNames
 description: Add a remote server to an AI chat or coding agent and check your first domain.
 ---
 
-DomainKit gives your app six read-only MCP tools. You need an HTTPS endpoint from the service operator. **The public endpoint is pending.** Replace `https://mcp.example.com/mcp` in every example with the actual address. The example cannot answer requests.
+OpenNames exposes six read-only tools over stateless Streamable HTTP at `/mcp`. **The public endpoint is pending.** Once available, copy the complete HTTPS endpoint from the website or your operator. Replace `PASTE_MCP_URL_HERE` in the examples with that address.
+
+## Choose how to connect
+
+On a configured website, **Setup Prompt** is selected by default. Copy the instructions into your coding agent. The prompt asks it to preserve your MCP settings, check the six tools and look up example.com. Review changes before approving them.
+
+For manual setup, choose **MCP URL** and copy just the server address. Both tabs use the same endpoint. Copy stays disabled while the deployment URL is pending.
 
 ## Before connecting
 
-Choose **Streamable HTTP** and **no authentication**. DomainKit requires no account or key. Your app may require a subscription, workspace approval or permission to contact an external server. Only share names you are comfortable sending to the server and public registries.
+Choose **Streamable HTTP** and **no authentication**. OpenNames requires no account or key. Your app may require a subscription, workspace approval or permission to contact an external server. Only share names you are comfortable sending to the server and public registries.
 
-These instructions describe the client settings to try. **All eight clients are pending end-to-end verification with DomainKit.** Merge the examples into existing settings without replacing other servers.
+These instructions describe the client settings to try. **All eight clients are pending end-to-end verification with OpenNames.** Merge the examples into existing settings without replacing other servers.
 
 ## Claude
 
-Open Settings → Connectors, add a custom connector called DomainKit, paste the URL and enable it in a chat. Claude reaches the endpoint from Anthropic’s network. On managed plans, a workspace owner or authorized admin may first need to add the connector for the organization. See [Claude custom connectors](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp).
+Open Settings → Connectors, add a custom connector called `opennames`, paste the URL and enable it in a chat. Claude reaches the endpoint from Anthropic’s network. On managed plans, a workspace owner or authorized admin may first need to add the connector for the organization. See [Claude custom connectors](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp).
 
 ## Claude Code
 
-Add an HTTP server from the project you want to use. Then open `/mcp` in Claude Code and inspect its tools. Managed server policies may restrict allowed URLs. See [Claude Code MCP settings](https://code.claude.com/docs/en/mcp).
+Add an HTTP entry to your project’s `.mcp.json`. Check the tools in Claude Code’s MCP settings. Managed server policies may restrict allowed URLs. See [Claude Code MCP settings](https://code.claude.com/docs/en/mcp).
 
-```sh
-claude mcp add --transport http domainkit https://mcp.example.com/mcp
+```json
+{ "mcpServers": { "opennames": { "type": "http", "url": "PASTE_MCP_URL_HERE" } } }
 ```
 
 ## Codex
@@ -28,8 +34,8 @@ claude mcp add --transport http domainkit https://mcp.example.com/mcp
 In MCP settings add a Streamable HTTP server or add this entry to your Codex `config.toml`. Reload the client. Managed requirements may limit which servers are available. See [Codex MCP configuration](https://developers.openai.com/codex/mcp).
 
 ```toml
-[mcp_servers.domainkit]
-url = "https://mcp.example.com/mcp"
+[mcp_servers.opennames]
+url = "PASTE_MCP_URL_HERE"
 ```
 
 ## Cursor
@@ -37,7 +43,7 @@ url = "https://mcp.example.com/mcp"
 Add a URL server in MCP settings or merge this entry into the project’s `.cursor/mcp.json`. Enable it and approve tool calls when prompted. Team policy can restrict servers. See [Cursor’s MCP guide](https://cursor.com/guides/coding-agent-mcp).
 
 ```json
-{ "mcpServers": { "domainkit": { "url": "https://mcp.example.com/mcp" } } }
+{ "mcpServers": { "opennames": { "url": "PASTE_MCP_URL_HERE" } } }
 ```
 
 ## ChatGPT
@@ -49,7 +55,7 @@ On ChatGPT web, open Plugins or your workspace’s custom apps settings. Choose 
 In `settings.json` use `httpUrl` for Streamable HTTP. Check the server in `/mcp`. Organizational allowlists or workspace trust settings can restrict discovery. See [Gemini MCP server settings](https://geminicli.com/docs/tools/mcp-server/).
 
 ```json
-{ "mcpServers": { "domainkit": { "httpUrl": "https://mcp.example.com/mcp" } } }
+{ "mcpServers": { "opennames": { "httpUrl": "PASTE_MCP_URL_HERE" } } }
 ```
 
 ## OpenCode
@@ -57,7 +63,7 @@ In `settings.json` use `httpUrl` for Streamable HTTP. Check the server in `/mcp`
 In `opencode.json` add a remote entry. Check that the selected agent can use its tools. See [OpenCode MCP configuration](https://opencode.ai/docs/mcp-servers/).
 
 ```json
-{ "mcp": { "domainkit": { "type": "remote", "url": "https://mcp.example.com/mcp", "enabled": true } } }
+{ "mcp": { "opennames": { "type": "remote", "url": "PASTE_MCP_URL_HERE", "enabled": true } } }
 ```
 
 ## OpenClaw
@@ -68,8 +74,8 @@ Add the server under `mcp.servers` in your OpenClaw configuration. Agent tool po
 {
   "mcp": {
     "servers": {
-      "domainkit": {
-        "url": "https://mcp.example.com/mcp",
+      "opennames": {
+        "url": "PASTE_MCP_URL_HERE",
         "transport": "streamable-http",
         "enabled": true
       }
@@ -80,6 +86,6 @@ Add the server under `mcp.servers` in your OpenClaw configuration. Agent tool po
 
 ## Check the connection
 
-Look for six tools. Ask “Use DomainKit to check example.com and include the status, time and source URLs.” Verify that the app actually called `domain_lookup`. A plausible answer without a tool call does not confirm a connection.
+Look for six tools. Ask “Use OpenNames to check example.com and include the status, time and source URLs.” Verify that the app actually called `domain_lookup`. A plausible answer without a tool call does not confirm a connection.
 
-If discovery fails, check the exact path, certificate, app permissions and network access. DomainKit rejects requests with a different browser Origin. Use a client with a server-side MCP transport when required. Opening the URL in a browser does not perform an MCP handshake.
+If discovery fails, check the exact path, certificate, app permissions and network access. OpenNames rejects requests with a different browser Origin. Use a client with a server-side MCP transport when required. Opening the URL in a browser does not perform an MCP handshake.

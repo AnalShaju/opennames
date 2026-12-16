@@ -25,7 +25,9 @@ function toolResult(result: object) {
 }
 
 export function createMcpTools(engine: ReturnType<typeof createEngine>) {
-  const server = new McpServer({ name: 'domainkit', version: packageInfo.version });
+  const server = new McpServer({ name: packageInfo.name, version: packageInfo.version }, {
+    capabilities: { tools: { listChanged: false } },
+  });
 
   server.registerTool('domain_lookup', {
     annotations,
