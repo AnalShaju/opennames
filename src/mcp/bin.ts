@@ -7,7 +7,7 @@ const config = serverConfig(process.env);
 const engine = createEngine({ whois: config.whois ? createNodeWhoisProvider() : undefined });
 const server = createMcpServer(engine, config);
 server.listen(config.port, config.host, () => {
-  console.log('DomainKit listening for', config.endpoint.href);
+  console.log('OpenNames listening for', config.endpoint.href);
 });
 
 function shutdown() {

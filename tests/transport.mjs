@@ -8,7 +8,7 @@ test('the remote endpoint exposes six working tools over Streamable HTTP', { tim
   const endpoint = new URL(process.env.MCP_URL);
   assert.equal(endpoint.protocol, 'https:');
   assert.equal(endpoint.href, endpoint.origin + '/mcp');
-  const client = new Client({ name: 'domainkit-smoke', version: '1.0.0' });
+  const client = new Client({ name: 'opennames-smoke', version: '1.0.0' });
   t.after(() => client.close());
   await client.connect(new StreamableHTTPClientTransport(endpoint));
   const { tools } = await client.listTools();

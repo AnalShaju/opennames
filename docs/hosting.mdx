@@ -1,59 +1,37 @@
 ---
-title: Self-hosting and deployment
-description: Run DomainKit behind HTTPS, protect the service and verify the public endpoint.
+title: Deploy on Cloudflare Workers
+description: Connect the existing GitHub repository to Workers and check the remote MCP endpoint.
 ---
 
-## Prepare an origin
+## What is ready
 
-Choose a managed Node.js 22+ process or container with a private network interface, a public DNS name and an HTTPS reverse proxy. The proxy must support streaming and preserve MCP headers. Use a trusted TLS certificate for the public name. The Node listener speaks HTTP on the private side. Firewall it from the internet.
+The Worker entry point is `src/worker.ts`. It serves stateless Streamable HTTP at `/mcp` and a small JSON response at `/health`. It reuses the same six MCP tools and registry engine as the Node test adapter. The website is a separate build and is not included in the Worker bundle. `wrangler.jsonc` names the Worker `opennames`, enables `nodejs_compat`, adds two rate-limit bindings and enables Workers observability.
 
-Set the following environment variables in the hosting service. Replace `https://mcp.example.com/mcp` with your real endpoint.
+## Connect the existing GitHub repository
 
-| Variable | Setting |
-| --- | --- |
-| `MCP_URL` | Required absolute HTTPS URL with exactly the path `/mcp`. Omit credentials, query and fragment. Use the same value for the website build. |
-| `HOST` | Bind IP. Defaults to `127.0.0.1` for a same-host proxy. Set a private interface or `0.0.0.0` only with network isolation. |
-| `PORT` | Private listener port, default `3000`. |
-| `TRUSTED_PROXY_IP` | Exact socket address of the immediate proxy. When set, only this peer can connect and it must overwrite `X-Real-IP` with a single client IP. Without this setting, limits apply to the socket peer, so all users behind a proxy can share one quota. |
-| `WHOIS_IE` | Defaults to `false`. Set `true` only after verifying .ie policy and outbound TCP 43. |
+1. Open [Cloudflare dashboard](https://dash.cloudflare.com/) and choose **Workers & Pages** → **Create** → **Import a repository**. Connect GitHub and select **AnalShaju/opennames**.
+2. Select **Workers** and the branch you want Cloudflare to deploy automatically. Set the **root directory** to `/`. Use `npx wrangler deploy` as the deploy command. The name in `wrangler.jsonc` is `opennames`.
+3. Confirm the deployment preview shows the Worker source, not `website/`. Finish the dashboard setup. Do not add a website static-assets directory.
+4. After deployment, copy the actual `https://…workers.dev` address shown in the dashboard. Its MCP endpoint is that address plus `/mcp`. Open `/health` to check the service. No custom domain is required.
+5. Run the official-client verification with `MCP_URL` set to the confirmed HTTPS endpoint, using `npm run test:mcp`. Test all six tools and inspect status, sources and timestamps.
+6. Build the separate website with that same `MCP_URL` when you are ready to publish it through its own hosting service. Until then, the site shows a pending state.
 
-Use `npm ci` and `npm run build` in the build stage. Keep `dist/mcp.js`, `package.json`, the lockfile and production dependencies in the runtime image. Use `npm ci --omit=dev` for a separate runtime stage. Start the process with `npm start`. Allow DNS and egress to IANA, authoritative registry services, npm and PyPI. Keep internal addresses and infrastructure metadata inaccessible from registry traffic.
+On each update to the selected GitHub branch, Cloudflare builds and deploys the Worker. Review Cloudflare's build logs and check `/health` and MCP after a change. This repository has no automatic push or deployment step.
 
-## Configure HTTPS
+## Free plan capacity
 
-This Nginx example assumes a dedicated TLS virtual host with the certificate already configured. Nginx directly receives internet traffic on that host. Use `TRUSTED_PROXY_IP=127.0.0.1` for this example. Reject unknown hosts at the edge and configure global and per-client rate limits there too.
+Cloudflare currently lists 100,000 Worker requests per day, 10 ms CPU per invocation, 128 MB memory per isolate, 50 subrequests per invocation and six simultaneous outgoing connections per invocation on the Free plan. Network waiting does not count toward CPU time. A typical 25-domain request needs at least 26 outbound calls when IANA is not cached. Redirects can add calls. The Worker caps outbound Fetch calls at 48 per invocation, so a registry path that needs more returns an inconclusive result instead of exceeding the plan's subrequest limit. The shared engine limits running upstream calls to five and each active Fetch to five seconds. The core still accepts up to 25 domains or extensions. Actual CPU and memory use must be checked in Cloudflare's dashboard under real traffic.
 
-```nginx
-location = /mcp {
-    client_max_body_size 16k;
-    proxy_pass http://127.0.0.1:3000;
-    proxy_http_version 1.1;
-    proxy_set_header Host $http_host;
-    proxy_set_header X-Real-IP $remote_addr;
-    proxy_set_header Connection "";
-    proxy_buffering off;
-    proxy_cache off;
-    proxy_read_timeout 65s;
-}
-location / {
-    return 404;
-}
-```
+The built-in rate-limit bindings allow 60 requests per client address and 600 total per minute. They count independently by Cloudflare location and are approximate. They do not guarantee a strict worldwide quota. The Worker also allows 12 active requests per isolate, one MCP message per request and a 16 KiB body. Requests over limits return 413, 429 or 503 with retry advice where useful.
 
-Ensure the forwarded Host matches the public URL, including any nonstandard port. If a request includes Origin, it must match the configured HTTPS origin. Do not trust incoming forwarding headers. If another load balancer sits in front, configure your proxy to derive the address only from trusted infrastructure. For dynamic proxy pools, enforce client quotas at the edge and account for shared upstream addresses.
+## Registry coverage and privacy
 
-## Capacity and privacy
+The local Workers runtime test confirms IANA/RDAP, npm and PyPI access with live lookups. The optional WHOIS adapter uses Node TCP and is disabled in this Worker. Domains with no RDAP endpoint can therefore return `unsupported`. A timeout, registry error or exhausted subrequest budget returns an inconclusive status.
 
-Each process allows 60 requests per client address and 600 total in a fixed one-minute window. Discovery and protocol messages count. The server admits 12 active requests and 128 connections. Header and request body limits are 16 KiB each. Header and request receipt deadlines are 10 and 15 seconds. The socket idle timeout is 60 seconds.
+Workers observability is enabled. The Worker logs a generic MCP failure message without request bodies, package names, domains or client addresses. Public registry providers still receive the names being checked. Review dashboard error rates, latency, CPU, memory and rate-limit activity. Cloudflare's Free plan limits and compatibility can change.
 
-HTTP 403 means host, origin or proxy validation failed. Check the route for 404 and request size for 413. Respect `Retry-After` on 429 and 503. A plain browser GET may receive 405 because discovery uses MCP messages.
+## Local verification
 
-These counters reset on restart and are independent across replicas. Set aggregate quotas, connection limits, memory limits and flood protection at the edge or host. Monitor latency, error rates, memory and upstream throttling. Avoid logging request bodies, full registry responses or names. Drain traffic before stopping the process. Shutdown allows 30 seconds before forcing connections closed.
+Run `npm ci`, `npm run lint`, `npm run typecheck` and `npm test`. Then run `npm run build:worker` for a Wrangler dry run and `npm run test:worker` for initialization, tool discovery, all six tool calls and the health route in the local Workers runtime. The local test calls live public registries, so an outage can fail it. The website has separate `npm run test:website` and `npm run build:website` checks.
 
-## Verify and publish
-
-1. Run the repository checks in the README. Deploy the service behind TLS and set `MCP_URL` in the verification environment, which needs development dependencies.
-2. Run `npm run test:mcp`. The official SDK client discovers exactly six tools, calls each against real registries, compares JSON with structured results and checks invalid input. A registry outage can fail this test. Inspect the failed provider before advertising the endpoint.
-3. Test invalid hosts, body limits, timeouts, concurrency and quota recovery in controlled staging. Check logs for unintended data collection. Confirm the runtime has adequate memory for large registry documents.
-4. Run `npm run build:website` with the verified `MCP_URL` and serve `website/dist` as static assets. Omitting it produces a preview with Copy disabled. Rebuild whenever the URL changes. The Mintlify root is `docs/`.
-5. Verify both Copy buttons, setup links and a real tool call in every client you plan to advertise. Record app version, account restrictions, date and outcome. Update the public status and setup pages only after verification. Roll back service and website together if the public checks regress.
+References include [Cloudflare's remote MCP guide](https://developers.cloudflare.com/agents/model-context-protocol/guides/remote-mcp-server/), [Workers limits](https://developers.cloudflare.com/workers/platform/limits/) and [rate-limit bindings](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/).
