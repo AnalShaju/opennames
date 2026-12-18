@@ -1,11 +1,51 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { createEngine, type BulkInput, type NameCheckInput } from '../src/core/index.js';
 import { IANA_DNS_URL } from '../src/core/providers/iana.js';
+import { createCompositeLookups } from '../src/core/composite.js';
 
 const directory = { services: [[['com', 'net', 'org', 'uk'], ['https://rdap.example/']]] };
 const domainRecord = (name: string) => Response.json({ objectClassName: 'domain', ldhName: name });
 
 afterEach(() => vi.useRealTimers());
+
+it('keeps ordered bulk successes when one lookup unexpectedly rejects and deduplicates identical inputs', async () => {
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  try {
+    const domainLookup = vi.fn(async (input: string) => {
+      if (input === 'bad.com') throw new TypeError('private name in error');
+      return { input, normalizedName: input, status: 'registered' as const, data: {
+        lookupMethod: 'rdap' as const, sourceUrl: 'https://rdap.example/',
+        registrar: null, createdAt: null, expiresAt: null, ageDays: null, nameservers: null,
+      }, sourceUrls: [], checkedAt: new Date(0).toISOString() };
+    });
+    const composite = createCompositeLookups({ domainLookup,
+      npmLookup: vi.fn(), pypiLookup: vi.fn() }, () => 0);
+    await expect(composite.domainBulk({ domains: ['ok.com', 'bad.com', 'ok.com'] })).resolves.toMatchObject({
+      results: [{ status: 'registered' }, { input: 'bad.com', status: 'unknown' }, { status: 'registered' }],
+    });
+    expect(domainLookup).toHaveBeenCalledTimes(2);
+    expect(log).toHaveBeenCalledWith(expect.stringContaining('"event":"lookup_failure"'));
+    expect(log.mock.calls[0][0]).not.toContain('private name in error');
+  } finally { log.mockRestore(); }
+});
+
+it('keeps domain and package results when another name_check branch rejects', async () => {
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  try {
+    const domainLookup = vi.fn(async (input: string) => ({ input, normalizedName: input,
+      status: 'not_found' as const, data: null, reason: 'missing', sourceUrls: [], checkedAt: new Date(0).toISOString() }));
+    const npmLookup = vi.fn(async () => { throw new Error('secret input'); });
+    const pypiLookup = vi.fn(async (input: string) => ({ input, normalizedName: input,
+      status: 'exists' as const, data: { name: input, version: null, summary: null, requiresPython: null, projectUrls: {} },
+      sourceUrls: [], checkedAt: new Date(0).toISOString() }));
+    const composite = createCompositeLookups({ domainLookup, npmLookup, pypiLookup }, () => 0);
+    await expect(composite.nameCheck({ name: 'sample', tlds: ['com', 'com'] })).resolves.toMatchObject({
+      domains: [{ status: 'not_found' }, { status: 'not_found' }], npm: { status: 'unknown' }, pypi: { status: 'exists' },
+    });
+    expect(domainLookup).toHaveBeenCalledTimes(1);
+    expect(log.mock.calls[0][0]).not.toContain('secret input');
+  } finally { log.mockRestore(); }
+});
 
 it('keeps bulk results in input order when they finish out of order and shares duplicates', async () => {
   vi.useFakeTimers();
@@ -25,6 +65,7 @@ it('keeps bulk results in input order when they finish out of order and shares d
   await vi.advanceTimersByTimeAsync(100);
 
   expect(completed).toEqual(['missing.org', 'failed.net', 'slow.com']);
+  await vi.runAllTimersAsync();
   await expect(pending).resolves.toMatchObject({ results: [
     { input: 'slow.com', status: 'registered' }, { input: 'missing.org', status: 'not_found' },
     { input: ' SLOW.COM. ', status: 'registered' }, { input: 'www.slow.com', status: 'invalid' },
@@ -74,6 +115,36 @@ it('uses the default extensions and keeps npm and domain results even if PyPI fa
     domains: ['com', 'net', 'org'].map((tld) => ({ normalizedName: `sample.${tld}`, status: 'registered' })),
     npm: { status: 'exists' }, pypi: { status: 'unknown' },
   });
+});
+
+it('checks the lowercase npm name in name_check while retaining the proposed brand', async () => {
+  const fetch = vi.fn<typeof globalThis.fetch>(async (url) => {
+    if (url === IANA_DNS_URL) return Response.json(directory);
+    if (url === 'https://registry.npmjs.org/motionloom') return Response.json({ name: 'motionloom' });
+    if (url === 'https://pypi.org/pypi/motionloom/json') return Response.json({ info: { name: 'motionloom' } });
+    return domainRecord(String(url).split('/').at(-1)!);
+  });
+  await expect(createEngine({ fetch }).nameCheck({ name: ' MotionLoom ', tlds: ['com'] })).resolves.toMatchObject({
+    npm: { input: ' MotionLoom ', normalizedName: 'motionloom', status: 'exists' },
+    domains: [{ input: 'MotionLoom.com' }],
+  });
+  expect(fetch.mock.calls.map(([url]) => url)).toContain('https://registry.npmjs.org/motionloom');
+  expect(fetch.mock.calls.map(([url]) => url)).not.toContain('https://registry.npmjs.org/MotionLoom');
+});
+
+it('applies distinct npm and PyPI name rules in one combined check', async () => {
+  const fetch = vi.fn<typeof globalThis.fetch>(async (url) => {
+    if (url === 'https://registry.npmjs.org/motion.__--loom') return Response.json({ name: 'motion.__--loom' });
+    if (url === 'https://pypi.org/pypi/motion-loom/json') return Response.json({ info: { name: 'Motion.Loom' } });
+    throw new Error(`Unexpected request: ${url}`);
+  });
+  await expect(createEngine({ fetch }).nameCheck({ name: ' Motion.__--Loom ', tlds: ['com'] })).resolves.toMatchObject({
+    npm: { input: ' Motion.__--Loom ', normalizedName: 'motion.__--loom', status: 'exists' },
+    pypi: { input: ' Motion.__--Loom ', normalizedName: 'motion-loom', status: 'exists' },
+  });
+  expect(fetch.mock.calls.map(([url]) => url).sort()).toEqual([
+    'https://pypi.org/pypi/motion-loom/json', 'https://registry.npmjs.org/motion.__--loom',
+  ]);
 });
 
 it('keeps custom extension order and checks packages even when the domain label is invalid', async () => {

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { createCache } from '../cache.js';
 import type { HttpContext } from '../http.js';
+import { failureReason } from '../reasons.js';
 
 export const IANA_DNS_URL = 'https://data.iana.org/rdap/dns.json';
 const directoryTtlMs = 60 * 60 * 1_000;
@@ -36,17 +37,17 @@ export function createIanaProvider(context: HttpContext) {
     const { sourceUrl, checkedAt } = response;
     if (response.kind === 'rate_limited') {
       return {
-        status: 'rate_limited', reason: 'IANA rate limited the directory request',
+        status: 'rate_limited', reason: failureReason(response, 'The IANA directory'),
         sourceUrl, checkedAt, retryAfterSeconds: response.retryAfterSeconds,
       };
     }
     if (response.kind !== 'json' || response.httpStatus !== 200) {
-      return { status: 'unknown', reason: 'IANA directory could not be retrieved', sourceUrl, checkedAt };
+      return { status: 'unknown', reason: failureReason(response, 'The IANA directory'), sourceUrl, checkedAt };
     }
 
     const parsed = bootstrap.safeParse(response.data);
     if (!parsed.success) {
-      return { status: 'unknown', reason: 'IANA directory has an invalid format', sourceUrl, checkedAt };
+      return { status: 'unknown', reason: 'The IANA directory has an invalid format', sourceUrl, checkedAt };
     }
 
     const directory = new Map<string, readonly string[]>();

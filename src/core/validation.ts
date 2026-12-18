@@ -38,7 +38,7 @@ export function normalizeTld(input: string): string | null {
     : null;
 }
 
-export function normalizeNpmName(input: string): string | null {
+export function validateNpmName(input: string): string | null {
   const parsed = npmInput.safeParse(input);
   if (!parsed.success) return null;
 
@@ -51,6 +51,10 @@ export function normalizeNpmName(input: string): string | null {
   }
 
   return name;
+}
+
+export function normalizeNpmName(input: string): string | null {
+  return validateNpmName(input)?.toLowerCase() ?? null;
 }
 
 export function normalizePyPiName(input: string): string | null {

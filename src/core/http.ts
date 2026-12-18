@@ -2,6 +2,7 @@ import pLimit from 'p-limit';
 
 const maxConcurrentRequests = 5;
 const requestTimeoutMs = 5_000;
+const retryDelayMs = 100;
 const maxRedirects = 3;
 const redirectStatuses = new Set([301, 302, 303, 307, 308]);
 const rfc850Date = /^[A-Z][a-z]+, \d{2}-[A-Z][a-z]{2}-\d{2} \d{2}:\d{2}:\d{2} GMT$/;
@@ -25,7 +26,7 @@ interface RequestOptions {
 
 type JsonRequestResult = RequestMetadata & (
   | { kind: 'json'; httpStatus: number; headers: Headers; data: unknown }
-  | { kind: 'invalid_json'; httpStatus: number }
+  | { kind: 'invalid_json'; httpStatus: number; headers: Headers; emptyBody: boolean }
   | { kind: 'redirect'; httpStatus: number; location: string | null }
   | { kind: 'rate_limited'; httpStatus: 429; retryAfterSeconds: number | undefined }
   | { kind: 'timeout' | 'network_error'; httpStatus: number | null }
@@ -51,6 +52,28 @@ function parseRetryAfter(header: string | null, now: number): number | undefined
   if (!Number.isFinite(date)) return undefined;
   if (!isAsctime && !rfc850Date.test(value) && new Date(date).toUTCString() !== value) return undefined;
   return Math.max(0, Math.ceil((date - now) / 1_000));
+}
+
+// Verisign answers a missing name with a bodiless 404 and drops the connection without closing TLS.
+// The Workers runtime reports that as a read error, so treat a 404 that delivered no bytes as empty.
+async function readBody(response: Response, signal: AbortSignal): Promise<string> {
+  const reader = response.body?.getReader();
+  if (!reader) return '';
+  const decoder = new TextDecoder();
+  let body = '';
+  let received = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) return body + decoder.decode();
+      received += value.byteLength;
+      body += decoder.decode(value, { stream: true });
+    }
+  } catch (error) {
+    const length = response.headers.get('content-length');
+    if (response.status === 404 && received === 0 && !signal.aborted && (length === null || length === '0')) return '';
+    throw error;
+  }
 }
 
 export function createHttpContext({ fetch = globalThis.fetch, now = Date.now }: HttpOptions = {}): HttpContext {
@@ -89,12 +112,12 @@ export function createHttpContext({ fetch = globalThis.fetch, now = Date.now }: 
           return { ...metadata(), kind: 'redirect', httpStatus, location };
         }
 
+        const body = await readBody(response, controller.signal);
         try {
-          const data: unknown = await response.json();
+          const data: unknown = JSON.parse(body);
           return { ...metadata(), kind: 'json', httpStatus, headers: response.headers, data };
-        } catch (error) {
-          if (error instanceof SyntaxError) return { ...metadata(), kind: 'invalid_json', httpStatus };
-          throw error;
+        } catch {
+          return { ...metadata(), kind: 'invalid_json', httpStatus, headers: response.headers, emptyBody: body === '' };
         }
       }
     } catch {
@@ -105,5 +128,28 @@ export function createHttpContext({ fetch = globalThis.fetch, now = Date.now }: 
     }
   }
 
-  return { now, runLimited: limit, requestJson: (sourceUrl, options = {}) => limit(() => fetchJson(sourceUrl, options)) };
+  async function requestJson(sourceUrl: string, options: RequestOptions = {}): Promise<JsonRequestResult> {
+    const sourceUrls: string[] = [];
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const result = await limit(() => fetchJson(sourceUrl, options));
+      sourceUrls.push(...result.sourceUrls);
+      const retryAfter = result.kind === 'json' || result.kind === 'invalid_json'
+        ? parseRetryAfter(result.headers.get('retry-after'), now()) : undefined;
+      const temporaryStatus = [502, 503, 504].includes(result.httpStatus ?? 0);
+      const delay = result.kind === 'network_error' || temporaryStatus
+        ? retryAfter === undefined ? retryDelayMs : retryAfter <= 1 ? Math.max(retryDelayMs, retryAfter * 1_000) : null
+        : null;
+      if (attempt === 1 || delay === null) {
+        if (result.kind === 'network_error' || result.kind === 'timeout' || temporaryStatus || result.kind === 'rate_limited') {
+          console.warn(JSON.stringify({ event: 'registry_request_failure', kind: result.kind,
+            httpStatus: result.httpStatus, attempts: attempt + 1 }));
+        }
+        return { ...result, sourceUrls };
+      }
+      await new Promise((resolve) => setTimeout(resolve, delay));
+    }
+    throw new Error('Unreachable retry state');
+  }
+
+  return { now, runLimited: limit, requestJson };
 }

@@ -1,5 +1,6 @@
 import { createCache } from '../cache.js';
 import type { HttpContext } from '../http.js';
+import { failureReason, packageNotFound } from '../reasons.js';
 import type { LookupResult } from '../types.js';
 
 interface PackageRegistry<Data> {
@@ -15,20 +16,20 @@ export function createPackageLookup<Data>(context: HttpContext, registry: Packag
 
   async function lookup(name: string): Promise<LookupResult<Data>> {
     const response = await context.requestJson(registry.url(name), { accept: 'application/json' });
-    const metadata = { input: name, normalizedName: name, checkedAt: response.checkedAt, sourceUrls: [...response.sourceUrls] };
+    const metadata = { input: name, normalizedName: name, checkedAt: response.checkedAt, sourceUrls: [...new Set(response.sourceUrls)] };
 
     if (response.kind === 'rate_limited') {
       return { ...metadata, status: 'rate_limited', data: null,
-        reason: `${registry.name} rate limited the request`, retryAfterSeconds: response.retryAfterSeconds };
+        reason: failureReason(response, registry.name), retryAfterSeconds: response.retryAfterSeconds };
     }
     if (response.kind === 'json' && response.httpStatus === 404 && registry.isMissing(response.data)) {
-      return { ...metadata, status: 'not_found', data: null, reason: `${registry.name} reported no record for this package` };
+      return { ...metadata, status: 'not_found', data: null, reason: packageNotFound };
     }
     if (response.kind === 'json' && response.httpStatus === 200) {
       const data = registry.parse(response.data, name);
       if (data !== null) return { ...metadata, status: 'exists', data };
     }
-    return { ...metadata, status: 'unknown', data: null, reason: `${registry.name} did not provide a conclusive package record` };
+    return { ...metadata, status: 'unknown', data: null, reason: failureReason(response, registry.name) };
   }
 
   return async (input: string): Promise<LookupResult<Data>> => {

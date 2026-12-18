@@ -10,6 +10,8 @@ export type LookupStatus =
 interface LookupContext {
   input: string | null;
   normalizedName: string | null;
+  // Domain results only: the protocol used to ask the registry. Absent when no registry was asked.
+  lookupMethod?: 'rdap' | 'whois';
   sourceUrls: string[];
   checkedAt: string;
 }
@@ -30,6 +32,8 @@ export type LookupResult<Data> =
   | FailedLookup<Exclude<LookupStatus, SuccessStatus>>;
 
 export interface DomainData {
+  lookupMethod: 'rdap' | 'whois';
+  sourceUrl: string;
   registrar: string | null;
   createdAt: string | null;
   expiresAt: string | null;

@@ -13,13 +13,16 @@ export function createDomainLookups(context: HttpContext, whois?: WhoisProvider)
   async function lookupWhois(provider: WhoisProvider, domain: string, sourceUrls: string[]): Promise<LookupResult<DomainData>> {
     const { sourceUrl, ...result } = await context.runLimited(() => provider.lookup(domain));
     const now = context.now();
-    const metadata = { input: domain, normalizedName: domain, checkedAt: new Date(now).toISOString(),
+    const metadata = { input: domain, normalizedName: domain, lookupMethod: 'whois' as const, checkedAt: new Date(now).toISOString(),
       sourceUrls: sourceUrl ? [...sourceUrls, sourceUrl] : sourceUrls };
     if (result.status !== 'registered') return { ...metadata, ...result };
+    if (!sourceUrl) return { ...metadata, status: 'unknown', data: null,
+      reason: 'The WHOIS provider returned a record without a source' };
 
     const elapsed = result.data.createdAt ? now - Date.parse(result.data.createdAt) : -1;
     const ageDays = elapsed >= 0 ? Math.floor(elapsed / (24 * 60 * 60 * 1_000)) : null;
-    return { ...metadata, status: 'registered', data: { ...result.data, ageDays } };
+    return { ...metadata, status: 'registered', data: { ...result.data, ageDays,
+      lookupMethod: 'whois', sourceUrl } };
   }
 
   async function lookup(domain: string): Promise<LookupResult<DomainData>> {
@@ -35,7 +38,7 @@ export function createDomainLookups(context: HttpContext, whois?: WhoisProvider)
       const tld = domain.slice(domain.lastIndexOf('.') + 1);
       if (whois?.supports(tld)) return lookupWhois(whois, domain, sourceUrls);
       return { input: domain, normalizedName: domain, status: 'unsupported', data: null, sourceUrls,
-        checkedAt: new Date(context.now()).toISOString(), reason: 'IANA lists no RDAP endpoint for this domain' };
+        checkedAt: bootstrap.checkedAt, reason: 'No RDAP or WHOIS lookup is supported for this extension' };
     }
 
     const result = await lookupRdap(context, bootstrap.directory, baseUrl, domain);
@@ -65,7 +68,9 @@ export function createDomainLookups(context: HttpContext, whois?: WhoisProvider)
 
     const ordered = [...methods].sort(([left], [right]) => left < right ? -1 : left > right ? 1 : 0);
     const tlds = ordered.map(([tld, method]) => ({ tld, method }));
-    if (bootstrap.status !== 'loaded') return { ...bootstrap, sourceUrls, tlds };
+    if (bootstrap.status !== 'loaded') {
+      return { ...bootstrap, reason: `${bootstrap.reason}; this list is incomplete`, sourceUrls, tlds };
+    }
     return { tlds, sourceUrls, checkedAt: bootstrap.checkedAt };
   }
 

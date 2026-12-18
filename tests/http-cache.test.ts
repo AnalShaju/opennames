@@ -8,6 +8,38 @@ const noon = Date.parse('2026-12-14T12:00:00Z');
 afterEach(() => vi.useRealTimers());
 
 describe('shared HTTP requests', () => {
+  it('retries one temporary network failure and returns the successful response', async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>()
+      .mockRejectedValueOnce(new TypeError('connection reset'))
+      .mockImplementationOnce(async () => Response.json({ ok: true }));
+    const request = createHttpContext({ fetch }).requestJson(sourceUrl);
+    await expect(request).resolves.toMatchObject({ kind: 'json', httpStatus: 200, data: { ok: true },
+      sourceUrls: [sourceUrl, sourceUrl] });
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not retry a registry 429 or a long Retry-After on 503', async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>()
+      .mockImplementationOnce(async () => new Response(null, { status: 429, headers: { 'Retry-After': '30' } }))
+      .mockImplementationOnce(async () => new Response(null, { status: 503, headers: { 'Retry-After': '30' } }));
+    const context = createHttpContext({ fetch });
+    await expect(context.requestJson(sourceUrl)).resolves.toMatchObject({ kind: 'rate_limited', retryAfterSeconds: 30 });
+    await expect(context.requestJson(sourceUrl)).resolves.toMatchObject({ kind: 'invalid_json', httpStatus: 503 });
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('waits for a short Retry-After on 503 before the one retry', async () => {
+    vi.useFakeTimers();
+    const fetch = vi.fn<typeof globalThis.fetch>()
+      .mockImplementationOnce(async () => new Response(null, { status: 503, headers: { 'Retry-After': '1' } }))
+      .mockImplementationOnce(async () => Response.json({ ok: true }));
+    const pending = createHttpContext({ fetch, now: () => noon }).requestJson(sourceUrl);
+    await vi.advanceTimersByTimeAsync(999);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
+    await expect(pending).resolves.toMatchObject({ kind: 'json', httpStatus: 200 });
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
   it('keeps the status, source, and JSON of a non-success response for the provider', async () => {
     const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(
       Response.json({ errorCode: 404 }, { status: 404 }),
@@ -96,6 +128,7 @@ describe('shared HTTP requests', () => {
     await vi.advanceTimersByTimeAsync(1);
     expect(fetch).toHaveBeenCalledTimes(6);
     await vi.advanceTimersByTimeAsync(100);
+    await vi.runAllTimersAsync();
 
     await expect(requests[0]).resolves.toMatchObject({ kind: 'network_error', httpStatus: null });
     await expect(requests[5]).resolves.toMatchObject({ kind: 'json', httpStatus: 200 });

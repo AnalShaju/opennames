@@ -81,6 +81,7 @@ describe('IANA bootstrap directory', () => {
     const fetch = vi.fn<typeof globalThis.fetch>()
       .mockResolvedValueOnce(Response.json(directoryFixture))
       .mockResolvedValueOnce(Response.json(directoryFixture, { status: 503 }))
+      .mockResolvedValueOnce(Response.json(directoryFixture, { status: 503 }))
       .mockResolvedValueOnce(Response.json(directoryFixture));
     const provider = createIanaProvider(createHttpContext({ fetch, now: () => now }));
 
@@ -88,7 +89,7 @@ describe('IANA bootstrap directory', () => {
     now += 3_600_000;
     await expect(provider.load()).resolves.toMatchObject({ status: 'unknown', sourceUrl: IANA_DNS_URL });
     await expect(provider.load()).resolves.toMatchObject({ status: 'loaded' });
-    expect(fetch).toHaveBeenCalledTimes(3);
+    expect(fetch).toHaveBeenCalledTimes(4);
   });
 
   it('keeps rate limits distinct from an unreadable or absent directory', async () => {

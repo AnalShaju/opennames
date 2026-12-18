@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { HttpContext } from '../http.js';
 import type { NpmData } from '../types.js';
-import { normalizeNpmName } from '../validation.js';
+import { normalizeNpmName, validateNpmName } from '../validation.js';
 import { createPackageLookup } from './package-lookup.js';
 
 const text = z.string().trim().min(1);
@@ -31,9 +31,24 @@ function parse(data: unknown, name: string): NpmData | null {
 }
 
 export function createNpmLookup(context: HttpContext) {
-  return createPackageLookup(context, {
-    name: 'npm', normalize: normalizeNpmName, parse,
-    url: (name) => `https://registry.npmjs.org/${encodeURIComponent(name)}`,
-    isMissing: (data) => missing.safeParse(data).success,
-  });
+  const registry = {
+    name: 'npm', parse,
+    url: (name: string) => `https://registry.npmjs.org/${encodeURIComponent(name)}`,
+    isMissing: (data: unknown) => missing.safeParse(data).success,
+  };
+  const normalizedLookup = createPackageLookup(context, { ...registry, normalize: normalizeNpmName });
+  const exactLookup = createPackageLookup(context, { ...registry, normalize: validateNpmName });
+
+  return async (input: string): ReturnType<typeof normalizedLookup> => {
+    const result = await normalizedLookup(input);
+    const exactName = validateNpmName(input);
+    if (result.status !== 'not_found' || !exactName || exactName === result.normalizedName) return result;
+
+    // Older npm packages can retain uppercase letters. Check their exact spelling only after a lowercase 404.
+    const legacy = await exactLookup(input);
+    const sourceUrls = [...result.sourceUrls, ...legacy.sourceUrls];
+    if (legacy.status === 'exists') return { ...legacy, sourceUrls };
+    if (legacy.status === 'not_found') return { ...result, sourceUrls, checkedAt: legacy.checkedAt };
+    return { ...legacy, normalizedName: result.normalizedName, sourceUrls };
+  };
 }

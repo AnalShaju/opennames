@@ -20,6 +20,25 @@ const bulkToolInput: Pick<typeof bulkInput, '~standard'> = {
   },
 };
 
+// Each description must stand on its own, since a client may show a model only the tool it is calling.
+const reporting = [
+  'Show one line per result: name, status, then key details or the reason.',
+  'Cite sourceUrls and checkedAt, the time the registry was asked (results may be cached).',
+  'Say "not reported" for null fields; never fill them in.',
+].join(' ');
+const domainStatuses = [
+  'registered: a record exists.',
+  'not_found: say "No registration record found"; never call the domain available to register or buy.',
+  'rate_limited, unsupported, unknown: status was not determined.',
+  'lookupMethod is rdap or whois.',
+].join(' ');
+const packageStatuses = [
+  'exists: the package is published.',
+  'not_found: say "No registration record found"; it does not mean the name can be published.',
+  'rate_limited, unknown: status was not determined.',
+].join(' ');
+const describe = (...parts: string[]) => parts.join(' ');
+
 function toolResult(result: object) {
   return { structuredContent: result, content: [{ type: 'text' as const, text: JSON.stringify(result) }] };
 }
@@ -31,32 +50,41 @@ export function createMcpTools(engine: ReturnType<typeof createEngine>) {
 
   server.registerTool('domain_lookup', {
     annotations,
-    description: 'Look up registration details for one domain, such as example.com.', inputSchema: domainInput,
+    description: describe('Look up registration details for one domain, such as example.com.', domainStatuses, reporting),
+    inputSchema: domainInput,
   }, async ({ domain }) => toolResult(await engine.domainLookup(domain)));
 
   server.registerTool('domain_bulk', {
     annotations,
-    description: 'Look up 1 to 25 domains, or one bare name across 1 to 25 domain extensions.', inputSchema: bulkToolInput,
+    description: describe('Look up 1 to 25 domains, or one bare name across 1 to 25 domain extensions.', domainStatuses, reporting),
+    inputSchema: bulkToolInput,
   }, async (input) => toolResult(await engine.domainBulk(input)));
 
   server.registerTool('npm_lookup', {
     annotations,
-    description: 'Look up a public npm package by name, including scoped names.', inputSchema: packageInput,
+    description: describe('Look up a public npm package by name, including scoped names.', packageStatuses, reporting),
+    inputSchema: packageInput,
   }, async ({ name }) => toolResult(await engine.npmLookup(name)));
 
   server.registerTool('pypi_lookup', {
     annotations,
-    description: 'Look up a public PyPI project by name.', inputSchema: packageInput,
+    description: describe('Look up a public PyPI project by name.', packageStatuses, reporting),
+    inputSchema: packageInput,
   }, async ({ name }) => toolResult(await engine.pypiLookup(name)));
 
   server.registerTool('name_check', {
     annotations,
-    description: 'Check a name across domains, npm, and PyPI. Default domain extensions are com, net, and org.', inputSchema: nameCheckInput,
+    description: describe('Check a name across domains, npm, and PyPI. Default domain extensions are com, net, and org.',
+      'For domains,', domainStatuses, 'For npm and PyPI,', packageStatuses, reporting),
+    inputSchema: nameCheckInput,
   }, async (input) => toolResult(await engine.nameCheck(input)));
 
   server.registerTool('supported_tlds', {
     annotations,
-    description: 'List supported domain extensions and their lookup methods.', inputSchema: emptyInput,
+    description: describe('List supported domain extensions and whether each is looked up with RDAP or WHOIS.',
+      'Support does not mean any name is free. The list has over a thousand entries, so answer about the extensions asked instead of printing it.',
+      'If a status field is present, the list is incomplete; give its reason.'),
+    inputSchema: emptyInput,
   }, async () => toolResult(await engine.supportedTlds()));
 
   return server;

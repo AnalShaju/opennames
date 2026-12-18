@@ -28,6 +28,25 @@ it('accepts an identified project without optional fields', async () => {
   });
 });
 
+it('uses one canonical PyPI URL for case and separator variants', async () => {
+  const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(Response.json({ info: { name: 'Friendly.Bard' } }));
+  const engine = createEngine({ fetch });
+  for (const input of ['FRIENDLY_BARD', 'Friendly--__..Bard', ' friendly.bard ']) {
+    await expect(engine.pypiLookup(input)).resolves.toMatchObject({
+      input, normalizedName: 'friendly-bard', status: 'exists', sourceUrls: [url],
+    });
+  }
+  expect(fetch.mock.calls.map(([target]) => target)).toEqual([url]);
+});
+
+it('rejects npm-only scoped syntax before contacting PyPI', async () => {
+  const fetch = vi.fn<typeof globalThis.fetch>();
+  await expect(createEngine({ fetch }).pypiLookup('@scope/package')).resolves.toMatchObject({
+    input: '@scope/package', normalizedName: null, status: 'invalid', sourceUrls: [],
+  });
+  expect(fetch).not.toHaveBeenCalled();
+});
+
 it.each([
   [() => Response.json({ message: 'Not Found' }, { status: 404 }), 'not_found'],
   [() => new Response('<html>404</html>', { status: 404 }), 'unknown'],
@@ -48,7 +67,7 @@ it('rejects version requirements locally and retries network failures on demand'
   const engine = createEngine({ fetch });
   await expect(engine.pypiLookup(`${name}==1.0`)).resolves.toMatchObject({ status: 'invalid', sourceUrls: [] });
   expect(fetch).not.toHaveBeenCalled();
-  await expect(engine.pypiLookup(name)).resolves.toMatchObject({ status: 'unknown' });
+  await expect(engine.pypiLookup(name)).resolves.toMatchObject({ status: 'not_found' });
   await expect(engine.pypiLookup(name)).resolves.toMatchObject({ status: 'not_found' });
   await expect(engine.pypiLookup('Friendly_Bard')).resolves.toMatchObject({ status: 'not_found' });
   expect(fetch).toHaveBeenCalledTimes(2);

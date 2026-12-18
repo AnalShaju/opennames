@@ -26,7 +26,29 @@ export function createCompositeLookups({ domainLookup, npmLookup, pypiLookup }: 
       reason, sourceUrls: [], checkedAt: new Date(now()).toISOString() };
   }
 
-  function lookupAcrossTlds(name: string, tlds: string[]) {
+  async function safeLookup<Data>(tool: string, provider: string, input: string,
+    lookup: () => Promise<LookupResult<Data>>): Promise<LookupResult<Data>> {
+    try { return await lookup(); } catch (error) {
+      console.error(JSON.stringify({ event: 'lookup_failure', tool, provider,
+        errorType: error instanceof Error ? error.name : 'UnknownError' }));
+      return { input, normalizedName: null, status: 'unknown', data: null, sourceUrls: [],
+        checkedAt: new Date(now()).toISOString(), reason: 'The lookup could not be completed' };
+    }
+  }
+
+  function batchDomainLookup(tool: string) {
+    const pending = new Map<string, Promise<LookupResult<DomainData>>>();
+    return (input: string) => {
+      let result = pending.get(input);
+      if (!result) {
+        result = safeLookup(tool, 'domain', input, () => domainLookup(input));
+        pending.set(input, result);
+      }
+      return result.then((answer) => ({ ...answer, input }));
+    };
+  }
+
+  function lookupAcrossTlds(name: string, tlds: string[], lookupDomain: ReturnType<typeof batchDomainLookup>) {
     const trimmedName = name.trim();
     // A numeric label is valid with a suffix, but a hostname parser can read a bare number as an IP address.
     const labels = normalizeHostname(`${trimmedName}.com`)?.split('.');
@@ -37,7 +59,7 @@ export function createCompositeLookups({ domainLookup, npmLookup, pypiLookup }: 
       if (!label) return invalid('Enter one domain label, such as example', input);
       const suffix = normalizeTld(extension);
       if (!suffix) return invalid('Enter a domain extension, such as com or co.uk', input);
-      return { ...await domainLookup(`${label}.${suffix}`), input };
+      return { ...await lookupDomain(`${label}.${suffix}`), input };
     }));
   }
 
@@ -45,9 +67,10 @@ export function createCompositeLookups({ domainLookup, npmLookup, pypiLookup }: 
     const parsed = bulkInput.safeParse(input);
     if (!parsed.success) return invalid(`Supply 1 to ${maxBatchSize} domains, or a name and 1 to ${maxBatchSize} extensions`);
     const batch = parsed.data;
+    const lookupDomain = batchDomainLookup('domain_bulk');
     const results = 'domains' in batch
-      ? await Promise.all(batch.domains.map((name) => domainLookup(name)))
-      : await lookupAcrossTlds(batch.name, batch.tlds);
+      ? await Promise.all(batch.domains.map((name) => lookupDomain(name)))
+      : await lookupAcrossTlds(batch.name, batch.tlds, lookupDomain);
     return { results };
   }
 
@@ -55,7 +78,12 @@ export function createCompositeLookups({ domainLookup, npmLookup, pypiLookup }: 
     const parsed = nameCheckInput.safeParse(input);
     if (!parsed.success) return invalid(`Supply a name and, optionally, 1 to ${maxBatchSize} extensions`);
     const { name, tlds = defaultTlds } = parsed.data;
-    const [domains, npm, pypi] = await Promise.all([lookupAcrossTlds(name, tlds), npmLookup(name), pypiLookup(name)]);
+    const lookupDomain = batchDomainLookup('name_check');
+    const [domains, npm, pypi] = await Promise.all([
+      lookupAcrossTlds(name, tlds, lookupDomain),
+      safeLookup('name_check', 'npm', name, () => npmLookup(name)),
+      safeLookup('name_check', 'pypi', name, () => pypiLookup(name)),
+    ]);
     return { domains, npm, pypi };
   }
 

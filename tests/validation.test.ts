@@ -63,7 +63,9 @@ describe('normalizeNpmName', () => {
   it.each([
     [' lodash ', 'lodash'],
     ['@scope/package', '@scope/package'],
-    ['Legacy_Name', 'Legacy_Name'],
+      ['Legacy_Name', 'legacy_name'],
+      [' MotionLoom ', 'motionloom'],
+      [' @Scope/Package ', '@scope/package'],
     ['events', 'events'],
   ])('normalizes %s to %s', (input, expected) => {
     expect(normalizeNpmName(input)).toBe(expected);

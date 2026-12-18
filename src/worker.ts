@@ -1,7 +1,12 @@
+/// <reference types="@cloudflare/workers-types" />
 import { createMcpHandler } from '@modelcontextprotocol/server';
+import { connect } from 'cloudflare:sockets';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { createEngine } from './core/index.js';
+import { createConfiguredWhoisProvider } from './core/providers/whois.js';
 import { createMcpTools } from './mcp/tools.js';
+import { createWorkersWhoisQuery } from './runtime/worker-whois.js';
+import { createWorkerLookupCache, type CacheBudget } from './worker-cache.js';
 
 interface RateLimit {
   limit(input: { key: string }): Promise<{ success: boolean }>;
@@ -11,8 +16,15 @@ interface Env {
   GLOBAL_LIMIT: RateLimit;
 }
 
-const requestBudget = new AsyncLocalStorage<{ remaining: number }>();
+const requestBudget = new AsyncLocalStorage<CacheBudget>();
+const whois = createConfiguredWhoisProvider(createWorkersWhoisQuery((address, options) => {
+  const budget = requestBudget.getStore();
+  if (budget && --budget.remaining < 0) throw new Error('Subrequest budget exhausted');
+  return connect(address, options);
+}));
 const engine = createEngine({
+  whois,
+  cache: createWorkerLookupCache(() => requestBudget.getStore(), () => (caches as CacheStorage & { default: Cache }).default),
   fetch: (input, init) => {
     const budget = requestBudget.getStore();
     if (budget && --budget.remaining < 0) throw new Error('Subrequest budget exhausted');
@@ -57,9 +69,10 @@ export default {
       const mcpRequest = new Request(request.url, {
         method: 'POST', headers: request.headers, body, signal: null,
       });
-      return await requestBudget.run({ remaining: 48 }, () => mcp.fetch(mcpRequest));
-    } catch {
-      console.error('MCP request failed');
+      return await requestBudget.run({ remaining: 48, cacheEntries: 8, origin: url.origin }, () => mcp.fetch(mcpRequest));
+    } catch (error) {
+      console.error(JSON.stringify({ event: 'mcp_request_failure',
+        errorType: error instanceof Error ? error.name : 'UnknownError' }));
       return new Response(null, { status: 500 });
     } finally {
       active--;

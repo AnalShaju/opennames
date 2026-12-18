@@ -34,9 +34,10 @@ describe('domain lookup', () => {
     }));
 
     await expect(engine.domainLookup(' Example.COM. ')).resolves.toEqual({
-      input: ' Example.COM. ', normalizedName: 'example.com', status: 'registered',
+      input: ' Example.COM. ', normalizedName: 'example.com', status: 'registered', lookupMethod: 'rdap',
       sourceUrls: [IANA_DNS_URL, query], checkedAt: '2026-12-15T00:00:00.000Z',
-      data: { registrar: 'Example Registrar', createdAt: '2026-12-10T00:00:00.000Z',
+      data: { lookupMethod: 'rdap', sourceUrl: query,
+        registrar: 'Example Registrar', createdAt: '2026-12-10T00:00:00.000Z',
         expiresAt: '2027-12-10T00:00:00.000Z', ageDays: 5, nameservers: ['ns1.example.com', 'ns2.example.com'] },
     });
     expect(fetch.mock.calls.map(([url]) => url)).toEqual([IANA_DNS_URL, query]);
@@ -80,7 +81,7 @@ describe('domain lookup', () => {
     await expect(createEngine({ fetch }).domainLookup('example.com')).resolves.toMatchObject({
       status: status === 429 ? 'rate_limited' : 'unknown', sourceUrls: [IANA_DNS_URL],
     });
-    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(fetch).toHaveBeenCalledTimes(status === 503 ? 2 : 1);
   });
 
   it.each(['https://unlisted.example/', 'http://second.example/', 'https://second.example:8443/', 'https://user@second.example/'])('rejects redirect to %s', async (destination) => {
@@ -184,6 +185,7 @@ describe('WHOIS fallback', () => {
 
   it('never falls back after a failed IANA fetch or for an unconfigured extension', async () => {
     const fetch = vi.fn<typeof globalThis.fetch>().mockRejectedValueOnce(new Error('offline'))
+      .mockRejectedValueOnce(new Error('still offline'))
       .mockResolvedValueOnce(Response.json(directory));
     const query = vi.fn();
     const engine = createEngine({ fetch, whois: createIeWhoisProvider(query) });

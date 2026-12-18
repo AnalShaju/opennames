@@ -82,6 +82,17 @@ it('advertises exactly six tools with object input and works without a session I
       'domain_bulk', 'domain_lookup', 'name_check', 'npm_lookup', 'pypi_lookup', 'supported_tlds',
     ]);
     expect(tools.every((tool) => tool.inputSchema.type === 'object')).toBe(true);
+
+    for (const { name, description } of listed.message.result.tools as { name: string; description: string }[]) {
+      if (name === 'supported_tlds') {
+        expect(description).toContain('Support does not mean any name is free');
+        continue;
+      }
+      expect(description).toContain('"No registration record found"');
+      expect(description).toContain('checkedAt');
+      if (name.startsWith('domain') || name === 'name_check') expect(description).toContain('never call the domain available');
+      if (name !== 'domain_lookup' && name !== 'domain_bulk') expect(description).toContain('does not mean the name can be published');
+    }
     for (const tool of tools) {
       expect(tool).toMatchObject({ annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true } });
     }
