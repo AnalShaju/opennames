@@ -60,10 +60,10 @@ In `settings.json` use `httpUrl` for Streamable HTTP. Check the server in `/mcp`
 
 ## OpenCode
 
-In `opencode.json` add a remote entry. Check that the selected agent can use its tools. See [OpenCode MCP configuration](https://opencode.ai/docs/mcp-servers/).
+In `opencode.jsonc` add a remote entry under `mcp.servers`. This is the layout OpenCode documents for V2. Check that the selected agent can use its tools. See [OpenCode MCP configuration](https://opencode.ai/docs/mcp-servers/).
 
 ```json
-{ "mcp": { "opennames": { "type": "remote", "url": "PASTE_MCP_URL_HERE", "enabled": true } } }
+{ "mcp": { "servers": { "opennames": { "type": "remote", "url": "PASTE_MCP_URL_HERE" } } } }
 ```
 
 ## OpenClaw

@@ -37,10 +37,10 @@ it('reports a matching record as registered', async () => {
 
 describe('authoritative HTTP 404', () => {
   it.each([
-    ['linkemeter.com', 'an empty body', () => new Response('', { status: 404, headers: rdap })],
-    ['frameorio.com', 'no body', () => new Response(null, { status: 404, headers: rdap })],
-    ['linkemeter.com', 'a dropped connection', () => droppedBody(404)],
-    ['frameorio.com', 'an RDAP error body', () => Response.json({ errorCode: 404 }, { status: 404, headers: rdap })],
+    ['example.com', 'an empty body', () => new Response('', { status: 404, headers: rdap })],
+    ['example.com', 'no body', () => new Response(null, { status: 404, headers: rdap })],
+    ['example.com', 'a dropped connection', () => droppedBody(404)],
+    ['example.com', 'an RDAP error body', () => Response.json({ errorCode: 404 }, { status: 404, headers: rdap })],
   ])('reports %s with %s as not_found and caches it', async (domain, _shape, reply) => {
     const { engine, fetch } = withReplies(reply);
     const result = await engine.domainLookup(domain);
@@ -71,8 +71,8 @@ describe('inconclusive answers', () => {
     ['a record for another name', () => Response.json({ objectClassName: 'domain', ldhName: 'OTHER.COM' })],
   ])('keeps %s as unknown, with a reason and source', async (_shape, reply) => {
     const { engine } = withReplies(reply, reply);
-    const result = await engine.domainLookup('linkemeter.com');
-    expect(result).toMatchObject({ status: 'unknown', data: null, sourceUrls: [IANA_DNS_URL, urlFor('linkemeter.com')] });
+    const result = await engine.domainLookup('example.com');
+    expect(result).toMatchObject({ status: 'unknown', data: null, sourceUrls: [IANA_DNS_URL, urlFor('example.com')] });
     expect(result).toHaveProperty('reason', expect.stringMatching(/\S/));
   });
 
@@ -82,7 +82,7 @@ describe('inconclusive answers', () => {
     ['a dropped HTTP 200', () => droppedBody(200)],
   ])('retries %s once and reports unknown', async (_shape, reply) => {
     const { engine, fetch } = withReplies(reply, reply);
-    await expect(engine.domainLookup('linkemeter.com')).resolves.toMatchObject({
+    await expect(engine.domainLookup('example.com')).resolves.toMatchObject({
       status: 'unknown', reason: 'The RDAP registry could not be reached',
     });
     expect(fetch).toHaveBeenCalledTimes(3);
@@ -93,7 +93,7 @@ describe('inconclusive answers', () => {
       () => Response.redirect('https://rdap.verisign.com/elsewhere'),
       () => new Response(null, { status: 404, headers: rdap }),
     );
-    await expect(engine.domainLookup('linkemeter.com')).resolves.toMatchObject({ status: 'unknown' });
+    await expect(engine.domainLookup('example.com')).resolves.toMatchObject({ status: 'unknown' });
   });
 
   it('reports a stalled 404 body as a timeout rather than a miss', async () => {
@@ -103,7 +103,7 @@ describe('inconclusive answers', () => {
       : new Response(new ReadableStream({ start(stream) {
         signal?.addEventListener('abort', () => stream.error(signal.reason), { once: true });
       } }), { status: 404, headers: rdap });
-    const result = createEngine({ fetch }).domainLookup('linkemeter.com');
+    const result = createEngine({ fetch }).domainLookup('example.com');
     await vi.advanceTimersByTimeAsync(5_000);
     await expect(result).resolves.toMatchObject({ status: 'unknown', reason: 'The RDAP registry did not respond in time' });
   });
@@ -112,9 +112,9 @@ describe('inconclusive answers', () => {
 it('reports a rate limit without caching it', async () => {
   const limited = () => new Response(null, { status: 429, headers: { 'Retry-After': '30' } });
   const { engine, fetch } = withReplies(limited, limited);
-  await expect(engine.domainLookup('linkemeter.com')).resolves.toMatchObject({
-    status: 'rate_limited', retryAfterSeconds: 30, sourceUrls: [IANA_DNS_URL, urlFor('linkemeter.com')],
+  await expect(engine.domainLookup('example.com')).resolves.toMatchObject({
+    status: 'rate_limited', retryAfterSeconds: 30, sourceUrls: [IANA_DNS_URL, urlFor('example.com')],
   });
-  await engine.domainLookup('linkemeter.com');
+  await engine.domainLookup('example.com');
   expect(fetch).toHaveBeenCalledTimes(3);
 });

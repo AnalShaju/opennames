@@ -5,12 +5,12 @@ description: Connect the existing GitHub repository to Workers and check the rem
 
 ## What is ready
 
-The Worker entry point is `src/worker.ts`. It serves stateless Streamable HTTP at `/mcp` and a small JSON response at `/health`. It reuses the same six MCP tools and registry engine as the Node test adapter. The website is a separate build and is not included in the Worker bundle. `wrangler.jsonc` names the Worker `opennames`, enables `nodejs_compat`, adds two rate-limit bindings and enables Workers observability.
+The Worker entry point is `src/worker.ts`. It serves stateless Streamable HTTP at `/mcp` and a small JSON response at `/health`. It reuses the same six MCP tools and registry engine as the Node test adapter. The website is a separate build and is not included in the Worker bundle. `wrangler.jsonc` names the Worker `mcp`, enables `nodejs_compat`, adds two rate-limit bindings and enables Workers observability.
 
 ## Connect the existing GitHub repository
 
 1. Open [Cloudflare dashboard](https://dash.cloudflare.com/) and choose **Workers & Pages** → **Create** → **Import a repository**. Connect GitHub and select **AnalShaju/opennames**.
-2. Select **Workers** and the branch you want Cloudflare to deploy automatically. Set the **root directory** to `/`. Use `npx wrangler deploy` as the deploy command. The name in `wrangler.jsonc` is `opennames`.
+2. Select **Workers** and the branch you want Cloudflare to deploy automatically. Set the **root directory** to `/`. Use `npx wrangler deploy` as the deploy command. The name in `wrangler.jsonc` is `mcp`.
 3. Confirm the deployment preview shows the Worker source, not `website/`. Finish the dashboard setup. Do not add a website static-assets directory.
 4. After deployment, copy the actual `https://…workers.dev` address shown in the dashboard. Its MCP endpoint is that address plus `/mcp`. Open `/health` to check the service. No custom domain is required.
 5. Run the official-client verification with `MCP_URL` set to the confirmed HTTPS endpoint, using `npm run test:mcp`. Test all six tools and inspect status, sources and timestamps.
