@@ -396,6 +396,8 @@ A detail the registry does not report is `null`.
 
 ## Contributing
 
+Please read the [Contributing](CONTRIBUTING.md) guide before submitting changes.
+
 Keep changes focused, add regression tests, update the related documentation and list the checks you ran in your pull request. Keep credentials and user queries out of the repository.
 
 ```sh
