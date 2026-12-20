@@ -273,12 +273,16 @@ test('Each tab shows its own line, question, check, card and closing line', asyn
 test('The demo tabs work from the keyboard', async t => {
   const page = await openPage(t);
   const { tab, selected } = demo(page);
+  // The tabs move focus a moment after a key press, so wait for it before pressing the next key.
+  const focused = label => page.waitForFunction(text => document.activeElement?.textContent === text, label);
   await tab('Name check').focus();
   await page.keyboard.press('ArrowRight');
+  await focused('Domain info');
   assert.equal(await selected(), 'Name check', 'arrows only move focus');
   await page.keyboard.press('Enter');
   assert.equal(await selected(), 'Domain info');
   await page.keyboard.press('End');
+  await focused('Bulk check');
   await page.keyboard.press('Space');
   assert.equal(await selected(), 'Bulk check');
 });
