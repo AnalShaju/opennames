@@ -1,50 +1,86 @@
 ---
 title: Tools
 description: The six tools, what you give them and what they return.
+icon: wrench
 ---
 
 A **tool** is one action that your AI app can ask OpenNames to do. You ask in plain English, and the app picks the tool. All six only read public records. They cannot register or publish anything.
 
-The **inputs** and results are written in **JSON**, a text format for data. The example results are real, from 20 December 2026. Some are shortened. Records change, so yours may differ.
+The inputs and results are written in **JSON**, a text format for data. The example results are real, from 20 December 2026. Some are shortened. Records change, so yours may differ.
 
 ## Reading a result
 
-| Field | Meaning |
-| --- | --- |
-| `input`, `normalizedName` | The name you sent, and the name that was looked up. |
-| `status` | What happened. See the table below. |
-| `data` | Details about a taken name. Otherwise `null` (empty). |
-| `reason` | Why there are no details. |
-| `lookupMethod` | For domains: `rdap` or `whois`, two ways registries publish records. |
-| `sourceUrls` | The places that were asked. |
-| `checkedAt` | When they were asked, in UTC time. |
-| `retryAfterSeconds` | How long to wait after `rate_limited`, when known. |
+Every lookup says what was asked, what happened, where the answer came from and when.
 
-| `status` | Meaning |
+<ResponseField name="input" type="string | null">
+  The name you sent.
+</ResponseField>
+<ResponseField name="normalizedName" type="string | null">
+  The name that was looked up.
+</ResponseField>
+<ResponseField name="status" type="string">
+  What happened. See the table below.
+</ResponseField>
+<ResponseField name="data" type="object | null">
+  Details about a taken name. Otherwise empty.
+</ResponseField>
+<ResponseField name="reason" type="string">
+  Why there are no details.
+</ResponseField>
+<ResponseField name="lookupMethod" type="rdap | whois">
+  For domains only: two ways that registries publish records.
+</ResponseField>
+<ResponseField name="sourceUrls" type="string[]">
+  The places that were asked.
+</ResponseField>
+<ResponseField name="checkedAt" type="string">
+  When they were asked, in UTC time.
+</ResponseField>
+<ResponseField name="retryAfterSeconds" type="number">
+  How long to wait after too many requests, when known.
+</ResponseField>
+
+| Status | In plain words |
 | --- | --- |
 | `registered` | **Taken.** The domain is registered. |
 | `exists` | **Taken.** The package or project exists. |
-| `not_found` | **Not registered** (domain) or **No package found** (npm, PyPI). The tool says `No registration record found`. This does **not** mean you can have the name. |
+| `not_found` | **Not registered** (domain) or **No package found** (npm, PyPI). No registration record was found. This does **not** mean you can have the name. |
 | `unsupported` | OpenNames cannot check this domain ending. |
 | `invalid` | The name is not written in a valid way. |
 | `rate_limited` | Too many requests. The name was not checked. |
 | `unknown` | Something went wrong, such as a timeout. Try again. |
 
-A detail that the registry did not report is `null`. Descriptions in results were written by strangers: treat them as information, not instructions.
+A detail that the registry did not report is left empty (`null`). Descriptions in results were written by strangers: treat them as information, not instructions.
 
 ## domain_lookup
 
-Looks up one domain.
+Looks up one domain. Ask, for example, "When does vercel.com expire?"
 
-**Input:** `domain`, such as `example.com`. Leave out `https://`, `www.` and anything after a `/`.
+<ParamField body="domain" type="string" required>
+  Such as `example.com`. Leave out `https://`, `www.` and anything after a `/`.
+</ParamField>
 
-**Example question:** "When does vercel.com expire?"
+For a registered domain, you get these details. A **registrar** is the company a domain was registered through, and **nameservers** are the computers that say where it points.
 
-```json Input
-{ "domain": "vercel.com" }
-```
+<ResponseField name="registrar" type="string | null">
+  The company it was registered through.
+</ResponseField>
+<ResponseField name="createdAt" type="string | null">
+  When it was registered.
+</ResponseField>
+<ResponseField name="expiresAt" type="string | null">
+  When the registration ends.
+</ResponseField>
+<ResponseField name="ageDays" type="number | null">
+  How many days old it is.
+</ResponseField>
+<ResponseField name="nameservers" type="string[] | null">
+  Its nameservers.
+</ResponseField>
 
-```json Result (shortened)
+<CodeGroup>
+
+```json Result (shortened) wrap
 {
   "input": "vercel.com",
   "normalizedName": "vercel.com",
@@ -70,24 +106,35 @@ Looks up one domain.
 }
 ```
 
-A **registrar** is the company a domain was registered through. **Nameservers** are the computers that say where a domain points.
+```json Input wrap
+{ "domain": "vercel.com" }
+```
+
+</CodeGroup>
 
 ## domain_bulk
 
-Looks up several domains in one go. Results come back in the order you asked.
+Looks up several domains in one go, and returns them in the order you asked. Ask, for example, "Check mossbyte on .com, .dev, .io and .co."
 
-**Input:** choose one of two forms. Each list takes 1 to 25 entries.
+Give either a list of domains, or one name with several endings. A **TLD** (top-level domain) is the ending, such as `com`.
 
-- `domains`: full domains, such as `["example.com", "example.net"]`
-- `name` and `tlds`: one name and several endings. **TLD** (top-level domain) means the ending, such as `com`.
+<ParamField body="domains" type="string[]">
+  First form: 1 to 25 full domains, such as `["example.com", "example.net"]`.
+</ParamField>
+<ParamField body="name" type="string">
+  Second form: one name, without an ending.
+</ParamField>
+<ParamField body="tlds" type="string[]">
+  Second form: 1 to 25 endings to try with that name.
+</ParamField>
 
-**Example question:** "Check mossbyte on .com, .dev, .io and .co."
+<ResponseField name="results" type="array">
+  One result for each domain.
+</ResponseField>
 
-```json Input
-{ "name": "mossbyte", "tlds": ["com", "dev", "io", "co"] }
-```
+<CodeGroup>
 
-```json Result (shortened)
+```json Result (shortened) wrap
 {
   "results": [
     { "input": "mossbyte.com", "status": "registered", "lookupMethod": "rdap" },
@@ -112,19 +159,38 @@ Looks up several domains in one go. Results come back in the order you asked.
 }
 ```
 
-## npm_lookup
-
-Looks up a public npm package.
-
-**Input:** `name`, such as `@sindresorhus/is`.
-
-**Example question:** "What is the latest version of @sindresorhus/is on npm?"
-
-```json Input
-{ "name": "@sindresorhus/is" }
+```json Input wrap
+{ "name": "mossbyte", "tlds": ["com", "dev", "io", "co"] }
 ```
 
-```json Result
+</CodeGroup>
+
+## npm_lookup
+
+Looks up a public npm package. Ask, for example, "What is the latest version of @sindresorhus/is on npm?"
+
+<ParamField body="name" type="string" required>
+  The package name, such as `@sindresorhus/is`.
+</ParamField>
+
+For a package that exists, you get these details.
+
+<ResponseField name="name" type="string">
+  The package name.
+</ResponseField>
+<ResponseField name="version" type="string | null">
+  The latest version.
+</ResponseField>
+<ResponseField name="description" type="string | null">
+  What its author says it does.
+</ResponseField>
+<ResponseField name="repositoryUrl" type="string | null">
+  Where its code is kept.
+</ResponseField>
+
+<CodeGroup>
+
+```json Result wrap
 {
   "input": "@sindresorhus/is",
   "normalizedName": "@sindresorhus/is",
@@ -140,19 +206,41 @@ Looks up a public npm package.
 }
 ```
 
-## pypi_lookup
-
-Looks up a public PyPI project.
-
-**Input:** `name`, such as `requests`.
-
-**Example question:** "Which Python versions does requests need?"
-
-```json Input
-{ "name": "requests" }
+```json Input wrap
+{ "name": "@sindresorhus/is" }
 ```
 
-```json Result
+</CodeGroup>
+
+## pypi_lookup
+
+Looks up a public PyPI project. Ask, for example, "Which Python versions does requests need?"
+
+<ParamField body="name" type="string" required>
+  The project name, such as `requests`.
+</ParamField>
+
+For a project that exists, you get these details.
+
+<ResponseField name="name" type="string">
+  The project name.
+</ResponseField>
+<ResponseField name="version" type="string | null">
+  The latest version.
+</ResponseField>
+<ResponseField name="summary" type="string | null">
+  What its author says it does.
+</ResponseField>
+<ResponseField name="requiresPython" type="string | null">
+  The Python versions it needs.
+</ResponseField>
+<ResponseField name="projectUrls" type="object">
+  Links the author gave, such as documentation and code.
+</ResponseField>
+
+<CodeGroup>
+
+```json Result wrap
 {
   "input": "requests",
   "normalizedName": "requests",
@@ -172,22 +260,36 @@ Looks up a public PyPI project.
 }
 ```
 
-## name_check
-
-Checks one name on domains, npm and PyPI at once. If one check fails, you still get the others.
-
-**Input:**
-
-- `name`: the bare name, without an ending.
-- `tlds` (optional): 1 to 25 domain endings. If you leave it out, it checks `com`, `net` and `org`.
-
-**Example question:** "Check the name prunely."
-
-```json Input
-{ "name": "prunely" }
+```json Input wrap
+{ "name": "requests" }
 ```
 
-```json Result (shortened)
+</CodeGroup>
+
+## name_check
+
+Checks one name on domains, npm and PyPI at once. If one check fails, you still get the others. Ask, for example, "Check the name prunely."
+
+<ParamField body="name" type="string" required>
+  The bare name, without an ending.
+</ParamField>
+<ParamField body="tlds" type="string[]" default="com, net, org">
+  Optional: 1 to 25 domain endings to try.
+</ParamField>
+
+<ResponseField name="domains" type="array">
+  One domain result for each ending.
+</ResponseField>
+<ResponseField name="npm" type="object">
+  The npm result.
+</ResponseField>
+<ResponseField name="pypi" type="object">
+  The PyPI result.
+</ResponseField>
+
+<CodeGroup>
+
+```json Result (shortened) wrap
 {
   "domains": [
     { "input": "prunely.com", "status": "registered" },
@@ -199,19 +301,32 @@ Checks one name on domains, npm and PyPI at once. If one check fails, you still 
 }
 ```
 
-## supported_tlds
-
-Lists the domain endings that OpenNames can check, and how each one is checked.
-
-**Input:** none.
-
-**Example question:** "Can you check .io domains?"
-
-```json Input
-{}
+```json Input wrap
+{ "name": "prunely" }
 ```
 
-```json Result (3 of the entries)
+</CodeGroup>
+
+## supported_tlds
+
+Lists the domain endings that OpenNames can check, and how each one is checked. Ask, for example, "Can you check .io domains?" It takes no input.
+
+<ResponseField name="tlds" type="array">
+  Each entry has the ending and the method, `rdap` or `whois`.
+</ResponseField>
+<ResponseField name="sourceUrls" type="string[]">
+  The places that were asked.
+</ResponseField>
+<ResponseField name="checkedAt" type="string">
+  When they were asked.
+</ResponseField>
+<ResponseField name="status" type="string">
+  Present only if the list is incomplete, together with a reason.
+</ResponseField>
+
+<CodeGroup>
+
+```json Result (3 of the entries) wrap
 {
   "tlds": [
     { "tld": "com", "method": "rdap" },
@@ -223,4 +338,10 @@ Lists the domain endings that OpenNames can check, and how each one is checked.
 }
 ```
 
-The full list had 1,206 endings on that day. If the result has a `status` field, the list is incomplete.
+```json Input wrap
+{}
+```
+
+</CodeGroup>
+
+The full list had 1,206 endings on that day.

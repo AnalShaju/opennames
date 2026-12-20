@@ -1,20 +1,31 @@
 {
   "$schema": "https://mintlify.com/docs.json",
-  "theme": "mint",
+  "theme": "aspen",
   "version": 2,
   "name": "OpenNames",
-  "colors": { "primary": "#315AFF", "light": "#829AFF", "dark": "#2447D7" },
+  "description": "Check domains, npm packages and PyPI projects from your AI app.",
+  "colors": { "primary": "#315AFF", "light": "#8099FF", "dark": "#2447D7" },
+  "appearance": { "default": "light" },
+  "background": { "color": { "light": "#F7F7F5", "dark": "#0A0A0A" } },
   "logo": { "light": "/logo/light.svg", "dark": "/logo/dark.svg" },
   "favicon": "/favicon.svg",
+  "fonts": { "family": "Inter", "source": "/fonts/inter-latin-wght-normal.woff2", "format": "woff2" },
+  "icons": { "library": "lucide" },
+  "styling": { "codeblocks": { "theme": { "light": "github-light", "dark": "github-dark-default" } } },
   "navigation": {
     "groups": [
-      { "group": "Get started", "pages": ["index", "install", "tools", "self-hosting", "limitations"] }
+      { "group": "Get started", "pages": ["index", "install"] },
+      { "group": "Guides", "pages": ["self-hosting"] },
+      { "group": "Reference", "pages": ["tools", "limitations"] }
     ]
   },
   "navbar": {
     "links": [{ "type": "github", "href": "https://github.com/AnalShaju/opennames" }]
   },
   "footer": {
-    "socials": { "github": "https://github.com/AnalShaju/opennames" }
+    "socials": {
+      "github": "https://github.com/AnalShaju/opennames",
+      "x": "https://x.com/analshaju_"
+    }
   }
 }

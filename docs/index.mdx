@@ -1,31 +1,36 @@
 ---
 title: Introduction
-description: What OpenNames is and what you can ask it.
+description: Check whether a name is already taken, straight from your AI app.
+icon: house
 ---
 
-OpenNames is a free, open-source tool that lets your AI app check whether a name is already taken. It is an **MCP server**: MCP (Model Context Protocol) is a standard way for AI apps to use outside tools, and a **server** is a program that answers requests over a network. You do not need an account or a password.
+OpenNames is a free, open-source tool that connects your AI app to public records. It looks up **domains** (web addresses such as `example.com`), **npm packages** (shared JavaScript code) and **PyPI projects** (shared Python code), one at a time or many at once.
 
-## What it can do
+It is an **MCP server**: MCP (Model Context Protocol) is a standard way for AI apps to use outside tools, and a **server** is a program that answers requests over a network. You do not need an account or a password.
 
-- Look up a **domain** (a web address such as `example.com`): whether it is registered, by which company, and when it expires.
-- Check up to 25 domains, or one name across up to 25 endings such as `.com` and `.dev`.
-- Look up an **npm package** (shared JavaScript code, listed on [npm](https://www.npmjs.com)).
-- Look up a **PyPI project** (shared Python code, listed on [PyPI](https://pypi.org)).
-- Check one name across domains, npm and PyPI at once.
+## Ask a question
 
-## Example question
+Once your AI app is connected, ask it in plain English.
 
-After you connect your AI app, ask it something like this:
-
-```text
+```text Example question wrap
 Use OpenNames to check the name "prunely" on domains, npm and PyPI.
 ```
 
 The answer shows what each public record said, where it came from and when it was checked.
 
-## Next
+## Where to go next
 
-- [Connect your AI app](/install)
-- [See what each tool does](/tools)
-- [Run your own copy](/self-hosting)
-- [Know the limits](/limitations)
+<Columns cols={2}>
+  <Card title="Install" icon="plug" href="/install">
+    Connect Claude, Cursor, Codex or ChatGPT in a few steps.
+  </Card>
+  <Card title="Self-hosting" icon="server" href="/self-hosting">
+    Run your own copy, on your computer or online.
+  </Card>
+  <Card title="Tools" icon="wrench" href="/tools">
+    What each of the six tools takes and returns.
+  </Card>
+  <Card title="Limitations" icon="triangle-alert" href="/limitations">
+    What a result does and does not prove.
+  </Card>
+</Columns>

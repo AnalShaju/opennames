@@ -2,163 +2,178 @@
 title: Run your own copy
 sidebarTitle: Self-hosting
 description: Run OpenNames on your computer, or put your own copy online.
+icon: server
 ---
 
-You only need this page if you want your own server. To use the public one, see [Install](/install).
+<Note>
+This is optional. To use the public server, you only need [Install](/install).
+</Note>
 
 The server is built to run as a **Cloudflare Worker**: a small program that runs on Cloudflare's computers. You can also run it on your own computer to try it.
 
-## Requirements
+## Before you start
 
 - [Git](https://git-scm.com/downloads), a tool that downloads code.
 - [Node.js](https://nodejs.org/en/download) 22 or later, which runs the code. It comes with **npm**, which installs the code OpenNames needs.
 - A [Cloudflare account](https://developers.cloudflare.com/fundamentals/account/create-account/), only if you want to put it online.
 
-```sh
-node --version
-```
+## Set it up
 
-You should see a version that starts with `v22` or a higher number.
+<Steps>
+  <Step title="Check Node.js">
+    ```sh
+    node --version
+    ```
 
-## Clone and install
+    You should see a version that starts with `v22` or a higher number.
+  </Step>
+  <Step title="Download the code">
+    To **clone** means to download a copy of the code.
 
-To **clone** means to download a copy of the code.
+    ```sh
+    git clone https://github.com/AnalShaju/opennames.git
+    ```
 
-```sh
-git clone https://github.com/AnalShaju/opennames.git
-```
+    You should see a new folder named `opennames`.
 
-You should see a new folder named `opennames`.
+    ```sh
+    cd opennames
+    ```
 
-```sh
-cd opennames
-```
+    You should see `opennames` at the end of your terminal prompt.
+  </Step>
+  <Step title="Install what it needs">
+    ```sh
+    npm ci
+    ```
 
-You should see `opennames` at the end of your terminal prompt.
+    You should see a line that says how many packages were added.
+  </Step>
+  <Step title="Run it on your computer">
+    **Wrangler** is Cloudflare's command tool.
 
-```sh
-npm ci
-```
+    ```sh
+    npx wrangler dev
+    ```
 
-You should see a line that says how many packages were added.
+    You should see `Ready on http://127.0.0.1:8787`.
 
-## Run it on your computer
+    To check it, open `http://localhost:8787/health` in your browser. You should see `{"status":"ok","service":"opennames"}`. **localhost** means your own computer.
 
-```sh
-npx wrangler dev
-```
+    Leave this running while you use it. Press `Ctrl+C` to stop it. Lookups still go to the real public registries, so you need an internet connection.
+  </Step>
+  <Step title="Connect your AI app to it">
+    Only apps on the same computer can reach `localhost`. The Claude website and ChatGPT cannot.
 
-You should see `Ready on http://127.0.0.1:8787`. **Wrangler** is Cloudflare's command tool.
+    Open a second terminal. For Claude Code, run this.
 
-To check it, open `http://localhost:8787/health` in your browser. You should see `{"status":"ok","service":"opennames"}`. **localhost** means your own computer.
+    ```sh
+    claude mcp add --transport http --scope user opennames-local http://localhost:8787/mcp
+    ```
 
-Leave this running while you use it. Press `Ctrl+C` to stop it. Lookups still go to the real public registries, so you need an internet connection.
+    You should see a line that starts with `Added HTTP MCP server opennames-local`.
 
-## Connect your local copy
+    ```sh
+    claude mcp list
+    ```
 
-Only apps on the same computer can reach `localhost`. The Claude website and ChatGPT cannot.
+    You should see `opennames-local` followed by `Connected`.
 
-Open a second terminal. For Claude Code, run this.
+    For Codex, run this instead.
 
-```sh
-claude mcp add --transport http --scope user opennames-local http://localhost:8787/mcp
-```
+    ```sh
+    codex mcp add opennames-local --url http://localhost:8787/mcp
+    ```
 
-You should see a line that starts with `Added HTTP MCP server opennames-local`.
+    You should see `Added global MCP server 'opennames-local'.`
 
-```sh
-claude mcp list
-```
+    For Cursor, follow [Install](/install) and use `http://localhost:8787/mcp` as the address.
+  </Step>
+  <Step title="Put it online (optional)">
+    To **deploy** means to put your copy on the internet. The settings are in `wrangler.jsonc`. The Worker needs no passwords, keys or environment variables.
 
-You should see `opennames-local` followed by `Connected`.
+    <Warning>
+    The Worker is named `mcp` in `wrangler.jsonc`. If your Cloudflare account already has a Worker with that name, deploying replaces it. Change the name first.
+    </Warning>
 
-For Codex, run this instead.
+    First, check that the Worker builds. This does not upload anything.
 
-```sh
-codex mcp add opennames-local --url http://localhost:8787/mcp
-```
+    ```sh
+    npm run build:worker
+    ```
 
-You should see `Added global MCP server 'opennames-local'.`
+    You should see `--dry-run: exiting now.`
 
-For Cursor, follow [Install](/install) and use `http://localhost:8787/mcp` as the address.
+    Sign in to Cloudflare.
 
-## Put it online
+    ```sh
+    npx wrangler login
+    ```
 
-To **deploy** means to put your copy on the internet. The settings are in `wrangler.jsonc`. No passwords, keys or environment variables are needed for the Worker.
+    You should see your browser open and ask you to allow access.
 
-<Warning>
-The Worker is named `mcp` in `wrangler.jsonc`. If your Cloudflare account already has a Worker with that name, deploying replaces it. Change the name first.
-</Warning>
+    Upload your copy.
 
-First, check that the Worker builds. This does not upload anything.
+    ```sh
+    npx wrangler deploy
+    ```
 
-```sh
-npm run build:worker
-```
+    You should see an address that ends in `workers.dev`.
 
-You should see `--dry-run: exiting now.`
+    Your server address is that address with `/mcp` added. To connect to it, follow [Install](/install) and use your address in place of the public one.
 
-Sign in to Cloudflare.
-
-```sh
-npx wrangler login
-```
-
-You should see your browser open and ask you to allow access.
-
-Upload your copy.
-
-```sh
-npx wrangler deploy
-```
-
-You should see an address that ends in `workers.dev`.
-
-Your server address is that address with `/mcp` added. To connect to it, follow [Install](/install) and use your address in place of the public one.
-
-Cloudflare can also [deploy automatically from your own GitHub copy](https://developers.cloudflare.com/workers/ci-cd/builds/). Use `npx wrangler deploy` as the deploy command.
+    <Note>
+    Optional: Cloudflare can also [deploy automatically from your own GitHub copy](https://developers.cloudflare.com/workers/ci-cd/builds/). Use `npx wrangler deploy` as the deploy command.
+    </Note>
+  </Step>
+</Steps>
 
 The server logs errors without the names you check. Cloudflare's monitoring is turned on in `wrangler.jsonc`.
 
-## Run it without Cloudflare
+## Without Cloudflare (optional)
 
 There is also a plain Node.js server. It expects an **HTTPS** (encrypted web) address, so you need your own web server in front of it to handle the encryption. It only answers requests sent to the address you give it.
 
-```sh
-npm run build
-```
+<Steps>
+  <Step title="Build it">
+    ```sh
+    npm run build
+    ```
 
-You should see `Build success`.
+    You should see `Build success`.
+  </Step>
+  <Step title="Start it">
+    Use your own address in place of `mcp.example.com`.
 
-Start it with your own address in place of `mcp.example.com`.
+    <CodeGroup>
 
-<CodeGroup>
+    ```sh macOS or Linux
+    MCP_URL=https://mcp.example.com/mcp npm start
+    ```
 
-```sh macOS or Linux
-MCP_URL=https://mcp.example.com/mcp npm start
-```
+    ```powershell Windows PowerShell
+    $env:MCP_URL="https://mcp.example.com/mcp"; npm start
+    ```
 
-```powershell Windows PowerShell
-$env:MCP_URL="https://mcp.example.com/mcp"; npm start
-```
+    </CodeGroup>
 
-</CodeGroup>
-
-You should see `OpenNames listening for https://mcp.example.com/mcp`.
+    You should see `OpenNames listening for https://mcp.example.com/mcp`.
+  </Step>
+</Steps>
 
 Unlike the Worker, this server cannot check `.io` domains. See [Limitations](/limitations).
 
-## Environment variables
+## Settings
 
-An **environment variable** is a setting you give a program when you start it. Only the Node.js server uses the ones below. It does not read `.env` files.
+An **environment variable** is a setting you give a program when you start it. Only the Node.js server uses these. It does not read `.env` files.
 
-| Name | Required | Default | What it does |
-| --- | --- | --- | --- |
-| `MCP_URL` | Yes | none | Your public address. Must start with `https://` and end in `/mcp`. |
-| `HOST` | No | `127.0.0.1` | The network address to listen on. Must be an IP address. |
-| `PORT` | No | `3000` | The port (numbered door) to listen on. |
-| `TRUSTED_PROXY_IP` | No | none | The IP address of your web server in front. If set, only requests from it with an `X-Real-IP` header are accepted. |
-| `WHOIS_IE` | No | `false` | Set to `true` to check `.ie` domains. |
+| Name | Default | What it does |
+| --- | --- | --- |
+| `MCP_URL` | none, required | Your public address. Starts with `https://`, ends in `/mcp`. |
+| `HOST` | `127.0.0.1` | The IP address to listen on. |
+| `PORT` | `3000` | The port (numbered door) to listen on. |
+| `TRUSTED_PROXY_IP` | none | Your front web server's IP address. If set, only its requests with an `X-Real-IP` header are accepted. |
+| `WHOIS_IE` | `false` | Set to `true` to check `.ie` domains. |
 
 The tests read two more.
 

@@ -2,17 +2,20 @@
 title: Connect your AI app
 sidebarTitle: Install
 description: Add OpenNames to Claude, Claude Code, Cursor, Codex or ChatGPT.
+icon: plug
 ---
 
 You do not need to install anything. A public copy of OpenNames is already running at this address:
 
-```text
+```text Server address
 https://mcp.opennames-dev.workers.dev/mcp
 ```
 
 Your app connects to it using **Streamable HTTP**, which is the way MCP messages travel over the internet. Choose no sign-in.
 
+<Note>
 The names you check are sent to the server and to public **registries** (the organisations that keep the official lists of names). Only check names you are happy to share.
+</Note>
 
 ## Choose your app
 
@@ -20,49 +23,62 @@ We tested the Claude Code steps and the Codex commands. The Claude, Cursor and C
 
 <Tabs>
   <Tab title="Claude">
-    For the Claude website and desktop app. See [Claude's guide](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp). A **connector** is Claude's name for a link to an outside tool.
+    For the Claude website and desktop app. A **connector** is Claude's name for a link to an outside tool. See [Claude's guide](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp).
 
-    1. Open your [connectors page](https://claude.ai/customize/connectors).
-    2. Click **Add**, then **Add custom connector**.
-    3. Paste this address, then click **Continue**.
+    <Steps>
+      <Step title="Add a connector">
+        Open your [connectors page](https://claude.ai/customize/connectors). Click **Add**, then **Add custom connector**.
+      </Step>
+      <Step title="Paste the address">
+        Paste this address, then click **Continue**.
 
-       ```text
-       https://mcp.opennames-dev.workers.dev/mcp
-       ```
-
-    4. Choose **No sign-in**, then click **Add**.
-    5. In a chat, click **+** at the lower left, then **Connectors**, and turn OpenNames on.
-
-    **Check it worked:** ask `Use OpenNames to check example.com`. Claude should show that it used an OpenNames tool and say that the domain is registered.
+        ```text
+        https://mcp.opennames-dev.workers.dev/mcp
+        ```
+      </Step>
+      <Step title="Choose no sign-in">
+        Choose **No sign-in**, then click **Add**.
+      </Step>
+      <Step title="Turn it on">
+        In a chat, click **+** at the lower left, then **Connectors**, and turn OpenNames on.
+      </Step>
+      <Step title="Check it worked">
+        Ask `Use OpenNames to check example.com`. Claude should show that it used an OpenNames tool and say that the domain is registered.
+      </Step>
+    </Steps>
 
     Claude's guide says free accounts can add one custom connector. On Team and Enterprise plans, an owner of the organization has to add it first.
   </Tab>
   <Tab title="Claude Code">
     [Claude Code](https://code.claude.com/docs/en/setup) runs in a **terminal**, a window where you type commands.
 
-    1. Run this command in your terminal.
+    <Steps>
+      <Step title="Add OpenNames">
+        Run this command in your terminal.
 
-       ```sh
-       claude mcp add --transport http --scope user opennames https://mcp.opennames-dev.workers.dev/mcp
-       ```
+        ```sh
+        claude mcp add --transport http --scope user opennames https://mcp.opennames-dev.workers.dev/mcp
+        ```
 
-       You should see a line that starts with `Added HTTP MCP server opennames`.
+        You should see a line that starts with `Added HTTP MCP server opennames`.
+      </Step>
+      <Step title="Check it worked">
+        ```sh
+        claude mcp list
+        ```
 
-    2. **Check it worked.**
+        You should see `opennames` followed by `Connected`.
+      </Step>
+      <Step title="Ask a question">
+        Start Claude Code.
 
-       ```sh
-       claude mcp list
-       ```
+        ```sh
+        claude
+        ```
 
-       You should see `opennames` followed by `Connected`.
-
-    3. Start Claude Code.
-
-       ```sh
-       claude
-       ```
-
-       You should see a place to type. Ask `Use OpenNames to check example.com`. Claude may ask for permission first.
+        You should see a place to type. Ask `Use OpenNames to check example.com`. Claude may ask for permission first.
+      </Step>
+    </Steps>
 
     To remove OpenNames later, run this command.
 
@@ -75,71 +91,93 @@ We tested the Claude Code steps and the Codex commands. The Claude, Cursor and C
   <Tab title="Cursor">
     [Cursor](https://cursor.com/download) is a code editor with a built-in AI.
 
-    1. Open the file `mcp.json` in the `.cursor` folder inside your home folder. Create them if they do not exist. On Windows, your home folder is `C:\Users\your-name`.
+    <Steps>
+      <Step title="Open the settings file">
+        Open the file `mcp.json` in the `.cursor` folder inside your home folder. Create them if they do not exist. On Windows, your home folder is `C:\Users\your-name`.
 
-       ```text
-       ~/.cursor/mcp.json
-       ```
+        ```text
+        ~/.cursor/mcp.json
+        ```
+      </Step>
+      <Step title="Add OpenNames">
+        Paste this into the file and save it. **JSON** is a text format for settings. If the file already lists other servers, add only the `"opennames"` part inside `"mcpServers"`.
 
-    2. Paste this into the file and save it. **JSON** is a text format for settings. If the file already lists other servers, add only the `"opennames"` part inside `"mcpServers"`.
-
-       ```json
-       {
-         "mcpServers": {
-           "opennames": {
-             "url": "https://mcp.opennames-dev.workers.dev/mcp"
-           }
-         }
-       }
-       ```
-
-    3. Restart Cursor and open its **Customize** page.
-
-    **Check it worked:** `opennames` should be listed as an MCP server. Then ask `Use OpenNames to check example.com`.
+        ```json
+        {
+          "mcpServers": {
+            "opennames": {
+              "url": "https://mcp.opennames-dev.workers.dev/mcp"
+            }
+          }
+        }
+        ```
+      </Step>
+      <Step title="Restart Cursor">
+        Restart Cursor and open its **Customize** page.
+      </Step>
+      <Step title="Check it worked">
+        `opennames` should be listed as an MCP server. Then ask `Use OpenNames to check example.com`.
+      </Step>
+    </Steps>
   </Tab>
   <Tab title="Codex">
     [Codex](https://developers.openai.com/codex/mcp) is OpenAI's coding assistant.
 
-    1. Run this command in your terminal.
+    <Steps>
+      <Step title="Add OpenNames">
+        Run this command in your terminal.
 
-       ```sh
-       codex mcp add opennames --url https://mcp.opennames-dev.workers.dev/mcp
-       ```
+        ```sh
+        codex mcp add opennames --url https://mcp.opennames-dev.workers.dev/mcp
+        ```
 
-       You should see `Added global MCP server 'opennames'.`
+        You should see `Added global MCP server 'opennames'.`
+      </Step>
+      <Step title="Check that it was saved">
+        ```sh
+        codex mcp list
+        ```
 
-    2. Check that it was saved.
+        You should see `opennames` marked as `enabled`.
+      </Step>
+      <Step title="Check it worked">
+        Start a new Codex chat and ask `Use OpenNames to check example.com`. Codex should show that it used an OpenNames tool.
+      </Step>
+    </Steps>
 
-       ```sh
-       codex mcp list
-       ```
-
-       You should see `opennames` marked as `enabled`.
-
-    3. **Check it worked:** start a new Codex chat and ask `Use OpenNames to check example.com`. Codex should show that it used an OpenNames tool.
-
-    If you would rather edit the settings file yourself, paste this into `~/.codex/config.toml`.
+    <Note>
+    Optional: if you would rather edit the settings file yourself, paste this into `~/.codex/config.toml`.
 
     ```toml
     [mcp_servers.opennames]
     url = "https://mcp.opennames-dev.workers.dev/mcp"
     ```
+    </Note>
   </Tab>
   <Tab title="ChatGPT">
     [OpenAI's guide](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) lists custom MCP servers for Business, Enterprise and Edu plans on the ChatGPT website. It does not say whether other plans have them.
 
-    1. Open the [Plugins page](https://chatgpt.com/plugins).
-    2. Click the plus button, then **Add custom MCP server**.
-    3. Type `opennames` as the name. Paste this address under **Connection** and choose **No authentication** (no sign-in).
+    <Steps>
+      <Step title="Add a custom server">
+        Open the [Plugins page](https://chatgpt.com/plugins). Click the plus button, then **Add custom MCP server**.
+      </Step>
+      <Step title="Fill in the form">
+        Type `opennames` as the name. Paste this address under **Connection** and choose **No authentication** (no sign-in).
 
-       ```text
-       https://mcp.opennames-dev.workers.dev/mcp
-       ```
-
-    4. Read the warning, select **I understand and want to continue**, then **Create as a plugin**.
-    5. Install the plugin and start a new chat.
-
-    **Check it worked:** type `@`, pick the plugin, then ask it to check `example.com`. The answer should say that the domain is registered.
+        ```text
+        https://mcp.opennames-dev.workers.dev/mcp
+        ```
+      </Step>
+      <Step title="Create the plugin">
+        Read the warning, select **I understand and want to continue**, then **Create as a plugin**.
+      </Step>
+      <Step title="Install it">
+        Install the plugin and start a new chat.
+      </Step>
+      <Step title="Check it worked">
+        Type `@`, pick the plugin, then ask it to check `example.com`. The answer should say that the domain is registered.
+      </Step>
+    </Steps>
   </Tab>
 </Tabs>
 
@@ -147,8 +185,14 @@ We tested the Claude Code steps and the Codex commands. The Claude, Cursor and C
 
 ## Not working?
 
-**The app cannot connect.** Check that the address ends in `/mcp`. Without it, the server answers "not found". It is normal to see an error if you open the address in a web browser.
-
-**The AI answers but does not use OpenNames.** Check that it is turned on for this chat. Say "Use OpenNames" in your question. An answer without a tool call is the AI guessing.
-
-**You cannot find the option to add a server.** Your plan or your company may not allow custom servers. Ask your administrator, or try another app from the list above.
+<AccordionGroup>
+  <Accordion title="The app cannot connect" icon="unplug">
+    Check that the address ends in `/mcp`. Without it, the server answers "not found". It is normal to see an error if you open the address in a web browser.
+  </Accordion>
+  <Accordion title="The AI answers but does not use OpenNames" icon="message-circle-question-mark">
+    Check that it is turned on for this chat. Say "Use OpenNames" in your question. An answer without a tool call is the AI guessing.
+  </Accordion>
+  <Accordion title="You cannot find the option to add a server" icon="lock">
+    Your plan or your company may not allow custom servers. Ask your administrator, or try another app from the list above.
+  </Accordion>
+</AccordionGroup>

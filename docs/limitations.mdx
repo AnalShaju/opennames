@@ -1,28 +1,29 @@
 ---
 title: Limitations
 description: What OpenNames cannot do, and what happens when a check fails.
+icon: triangle-alert
 ---
 
-## "Not registered" does not mean you can have it
+<Warning>
+**"Not registered" does not mean you can buy it.** It only means no registration record was found. A **registrar** (a company that sells domains) may still refuse the name: it can be reserved, blocked or sold at a special price.
+</Warning>
 
-"Not registered" (domains) and "No package found" (npm, PyPI) both come from the status `not_found`: no registration record was found. A **registrar** (a company that sells domains) may still refuse the name: it can be reserved, blocked or sold at a special price. npm and PyPI can also refuse a name. Private npm packages cannot be seen, so they show as `not_found`.
+The same goes for "No package found": npm and PyPI can still refuse a name. Private npm packages cannot be seen, so they look like they are missing. Always confirm with a registrar, or by publishing the package.
 
-Always confirm with a registrar, or by publishing the package.
+## Not every domain ending works
 
-## Only some domain endings work
+OpenNames can check an ending if it has a public **RDAP** service (the newer way registries publish records) listed by **IANA** (the organisation that keeps the list of endings). The public server also checks `.io` using **WHOIS**, an older way. On 20 December 2026 that came to 1,206 endings.
 
-OpenNames can check an ending if it has a public **RDAP** service (the newer way registries publish records) listed by **IANA** (the organisation that keeps the list of endings). On the public server it also checks `.io` using **WHOIS**, an older way. On 20 December 2026 that came to 1,206 endings.
-
-| On the public server, that day | Endings |
+| That day | Endings |
 | --- | --- |
-| Worked | `.com`, `.net`, `.org`, `.dev`, `.app`, `.ai`, `.xyz`, `.io`, `.uk` (including `.co.uk`) |
-| Did not work | `.co`, `.de`, `.me`, `.us`, `.eu` |
+| Worked | `.com` `.net` `.org` `.dev` `.app` `.ai` `.xyz` `.io` `.uk` `.co.uk` |
+| Did not work | `.co` `.de` `.me` `.us` `.eu` |
 
-An ending that does not work returns `unsupported`. For `.co`, the registry's rules do not allow automated checks. Ask your app to use the `supported_tlds` tool to check any other ending.
+An ending that does not work is reported as `unsupported`. For `.co`, the registry's rules do not allow automated checks. To check any other ending, ask your app to use the `supported_tlds` tool.
 
 The Node.js server you run yourself cannot check `.io`. It can check `.ie` if you turn on `WHOIS_IE`.
 
-You must give a domain you could register. `www.example.com` returns `invalid`.
+You must give a domain that could be registered. `www.example.com` is reported as `invalid`.
 
 ## No prices, no buying
 
@@ -30,45 +31,47 @@ OpenNames shows no prices. It cannot register a domain or publish a package. It 
 
 ## Bulk checks have a maximum
 
-- `domain_bulk`: up to 25 domains, or one name with up to 25 endings.
-- `name_check`: up to 25 endings, plus npm and PyPI.
-
 Asking for more rejects the whole request, and nothing is checked.
+
+| Tool | Maximum |
+| --- | --- |
+| `domain_bulk` | 25 domains, or one name with 25 endings |
+| `name_check` | 25 endings, plus npm and PyPI |
 
 ## Rate limits
 
 A **rate limit** is a cap on how many requests are allowed in a period. These apply to the public server.
 
-| Limit | What you get |
+| Limit | What happens |
 | --- | --- |
-| 60 requests a minute from one internet address | HTTP error 429. Wait 60 seconds. |
-| 600 requests a minute from everyone together | HTTP error 429. Wait 60 seconds. |
-| 12 requests at the same moment, per running copy of the server | HTTP error 503. Wait 2 seconds. |
-| A request larger than 16 KB, or several messages in one request | The request is refused. |
+| 60 requests a minute from one internet address | Error 429. Wait 60 seconds. |
+| 600 requests a minute from everyone together | Error 429. Wait 60 seconds. |
+| 12 at the same moment, per running copy of the server | Error 503. Wait 2 seconds. |
+| Over 16 KB, or several messages in one request | Refused. |
 
 Cloudflare counts the first two separately in each of its locations, so they are approximate.
 
-`.io` has its own limit: one check every 5 seconds for each running copy of the server. All users of that copy share it. If you check several `.io` names together, the rest usually come back `rate_limited`.
+`.io` has its own limit: one check every 5 seconds for each running copy of the server, shared by everyone using that copy. If you check several `.io` names together, the rest usually come back as `rate_limited`.
 
-## Timeouts and failures
+## When a check fails
 
-- Each request to a registry gets 5 seconds. A timeout returns `unknown`, and is not tried again.
-- A network error, or a temporary server error from a registry, is tried one more time.
-- If a registry says it has too many requests, you get `rate_limited`. OpenNames does not try again by itself.
-- One request can only make a limited number of outside calls. In a very large check, some results can come back `unknown`.
+A failed check is never reported as "Not registered" or "No package found".
 
-A failed check is never reported as `not_found`.
+| Problem | What happens |
+| --- | --- |
+| A registry takes over 5 seconds | `unknown`. It is not tried again. |
+| Network error or temporary registry error | Tried one more time. |
+| A registry has too many requests | `rate_limited`. It is not tried again. |
+| A very large check | Some results can come back `unknown`, because one request can only make a limited number of outside calls. |
 
 ## Results can change
 
-Each result is true only for the moment in `checkedAt`. Someone can register the name a minute later.
+Each result is true only for the moment it was checked. Someone can register the name a minute later.
 
-The server also remembers some answers for a short time, so a result can be a little old:
+The server also remembers some answers for a short time, so a result can be a little old. The `checkedAt` time always shows when the registry was really asked.
 
 | Result | Public server | Your own Node.js server |
 | --- | --- | --- |
 | Registered domain | up to 15 minutes | up to 1 minute |
 | Existing package | up to 5 minutes | up to 1 minute |
-| `not_found` | up to 1 minute | up to 1 minute |
-
-`checkedAt` always shows when the registry was really asked.
+| Nothing found | up to 1 minute | up to 1 minute |
