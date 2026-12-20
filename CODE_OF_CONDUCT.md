@@ -26,7 +26,7 @@ They apply everywhere the project happens, such as issues and pull requests. The
 
 ## How to report a problem
 
-Send an email to **[YOUR CONTACT EMAIL]**.
+Send an email to **opennames.dev@gmail.com**.
 
 Please include:
 
