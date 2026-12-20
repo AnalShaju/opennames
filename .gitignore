@@ -1,6 +1,7 @@
 # AI development tools
 .agents/
 .superpowers/
+docs/superpowers/
 
 # Internal planning
 PRD.md
