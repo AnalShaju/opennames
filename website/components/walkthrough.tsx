@@ -12,7 +12,8 @@ const serif = '[font-family:ui-serif,Georgia,Cambria,"Times_New_Roman",serif]';
 const fadeIn = 'motion-safe:animate-[reveal_300ms_ease-out]';
 
 const pills: Record<Status, [string, string]> = {
-  available: ['Available', 'bg-[#e6f4ea] text-[#1e7a3c]'],
+  not_registered: ['Not registered', 'bg-[#e6f4ea] text-[#1e7a3c]'],
+  no_package: ['No package found', 'bg-[#e6f4ea] text-[#1e7a3c]'],
   taken: ['Taken', 'bg-soft text-muted-foreground'],
   check: ['Check manually', 'bg-[#fcf1d6] text-[#94650a]'],
   todo: ['TODO', 'border border-dashed border-line-strong text-muted-foreground'],

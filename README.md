@@ -222,6 +222,16 @@ A **tool** is one job that your AI app can ask OpenNames to do. Your AI picks th
 
 A domain ending, such as `com` or `co.uk`, is called a **TLD** (top-level domain). `name_check` tries `com`, `net` and `org` unless you ask for others.
 
+### What the results mean
+
+| The tool returns | In plain words |
+| --- | --- |
+| `registered` (domains) or `exists` (npm, PyPI) | **Taken** |
+| `not_found` for a domain | **Not registered** |
+| `not_found` for npm or PyPI | **No package found** |
+
+With `not_found`, the tool also says `No registration record found`. It does not confirm that you can register the domain or publish the package.
+
 More detail is in the [tool reference](docs/tools.mdx).
 
 ## Run it locally
@@ -373,7 +383,7 @@ No. It does not show what a domain costs.
 
 ### If nothing is found, is the name mine to take?
 
-Not for certain. "No registration record found" means the registry has no entry. The name could still be reserved, blocked or sold at a special price. Check with a registrar, npm or PyPI before you rely on it.
+Not for certain. "Not registered" and "No package found" mean the registry has no record: the tool says "No registration record found". The name could still be reserved, blocked or sold at a special price. Check with a registrar, npm or PyPI before you rely on it.
 
 ### Is my data stored?
 

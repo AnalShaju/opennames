@@ -4,8 +4,12 @@
 // and closing lines summarise those results. To refresh them, run the lookups again, replace
 // the results and update the date. Don't edit a result by hand.
 
-/** `available`: no record found. `taken`: a record exists. `check`: the lookup was inconclusive. */
-export type Status = 'available' | 'taken' | 'check' | 'todo';
+/**
+ * `not_registered` (domains) and `no_package` (npm, PyPI) are the tools' `not_found`: no registration
+ * record, which doesn't prove the name can be had. `taken` is `registered` or `exists`.
+ * `check`: the lookup was inconclusive.
+ */
+export type Status = 'not_registered' | 'no_package' | 'taken' | 'check' | 'todo';
 
 /** A result card row ends in a status pill or in a plain value. */
 export type Row = { label: string } & ({ status: Status } | { value: string });
@@ -31,13 +35,13 @@ const checkedOn = '20 Dec 2026';
 export const conversations: Conversation[] = [
   {
     label: 'Name check',
-    line: 'Check if a name is free on npm and as a domain.',
+    line: 'Check a name on npm and as a domain.',
     question: 'I\'m building a CLI that cleans up old git branches, called Prunely. Is the name free on npm, and is prunely.dev available?',
     checks: 2,
-    answer: 'Yes, both look free: npm has no prunely package, and there\'s no registration record for prunely.dev.',
+    answer: 'npm has no prunely package, and prunely.dev isn\'t registered. This doesn\'t confirm that you can publish or register either one.',
     rows: [
-      { label: 'npm: prunely', status: 'available' },
-      { label: 'prunely.dev', status: 'available' },
+      { label: 'npm: prunely', status: 'no_package' },
+      { label: 'prunely.dev', status: 'not_registered' },
     ],
     closing: 'Want me to check prunely.com and PyPI as well?',
   },
@@ -60,12 +64,12 @@ export const conversations: Conversation[] = [
     line: 'Check several names in one request.',
     question: 'Check these names for my startup: prunkit, mossbyte, plovaro, twiglume. Which ones have a free .com?',
     checks: 4,
-    answer: 'prunkit.com and twiglume.com look free, while mossbyte.com and plovaro.com are already registered.',
+    answer: 'prunkit.com and twiglume.com aren\'t registered, while mossbyte.com and plovaro.com are taken. This doesn\'t confirm that the first two can be registered.',
     rows: [
-      { label: 'prunkit.com', status: 'available' },
+      { label: 'prunkit.com', status: 'not_registered' },
       { label: 'mossbyte.com', status: 'taken' },
       { label: 'plovaro.com', status: 'taken' },
-      { label: 'twiglume.com', status: 'available' },
+      { label: 'twiglume.com', status: 'not_registered' },
     ],
     closing: 'Want me to check .dev and npm for prunkit and twiglume?',
   },

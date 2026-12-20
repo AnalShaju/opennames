@@ -222,10 +222,10 @@ test('Client list shows one row on wide screens and two columns on phones', asyn
 
 // What the lookups returned on the date in the footnote; see lib/conversations.ts.
 const chats = [
-  { label: 'Name check', line: 'Check if a name is free on npm and as a domain.',
+  { label: 'Name check', line: 'Check a name on npm and as a domain.',
     question: "I'm building a CLI that cleans up old git branches, called Prunely. Is the name free on npm, and is prunely.dev available?",
-    chip: 'Used OpenNames · 2 checks', card: ['npm: prunely', 'Available', 'prunely.dev', 'Available'],
-    answer: "Yes, both look free: npm has no prunely package, and there's no registration record for prunely.dev.",
+    chip: 'Used OpenNames · 2 checks', card: ['npm: prunely', 'No package found', 'prunely.dev', 'Not registered'],
+    answer: "npm has no prunely package, and prunely.dev isn't registered. This doesn't confirm that you can publish or register either one.",
     closing: 'Want me to check prunely.com and PyPI as well?' },
   { label: 'Domain info', line: 'See who registered a domain and when it expires.',
     question: 'Who owns vercel.com and when does it expire?',
@@ -236,8 +236,8 @@ const chats = [
   { label: 'Bulk check', line: 'Check several names in one request.',
     question: 'Check these names for my startup: prunkit, mossbyte, plovaro, twiglume. Which ones have a free .com?',
     chip: 'Used OpenNames · 4 checks',
-    card: ['prunkit.com', 'Available', 'mossbyte.com', 'Taken', 'plovaro.com', 'Taken', 'twiglume.com', 'Available'],
-    answer: 'prunkit.com and twiglume.com look free, while mossbyte.com and plovaro.com are already registered.',
+    card: ['prunkit.com', 'Not registered', 'mossbyte.com', 'Taken', 'plovaro.com', 'Taken', 'twiglume.com', 'Not registered'],
+    answer: "prunkit.com and twiglume.com aren't registered, while mossbyte.com and plovaro.com are taken. This doesn't confirm that the first two can be registered.",
     closing: 'Want me to check .dev and npm for prunkit and twiglume?' },
 ];
 
