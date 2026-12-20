@@ -285,9 +285,47 @@ Get the newest version of the project first.
 | `src/worker.ts` | Where the Cloudflare server starts |
 | `tests/` | The tests |
 | `website/` | The website, with its own [guide](website/README.md) |
-| `docs/` | Longer guides, including [how it is built](docs/architecture.md) and the [tools](docs/tools.mdx) |
+| `docs/` | The documentation site, with the [tools page](docs/tools.mdx), and notes on [how it is built](docs/architecture.md) |
 | `package.json` | The list of commands and needed code |
 | `wrangler.jsonc` | Settings for Cloudflare |
+
+## Writing docs
+
+The documentation pages are in the `docs/` folder. They are built with [Mintlify](https://mintlify.com/docs), a tool that turns text files into a website. To add a page, create an `.mdx` file in `docs/` and add its name to `docs/docs.json`.
+
+To see your changes before you share them, you need Node.js 22.20 or newer. Version 25 does not work.
+
+1. Install the Mintlify command line tool.
+
+   ```sh
+   npm i -g mint
+   ```
+
+   You should see a line that starts with `added`.
+
+2. Go to the docs folder.
+
+   ```sh
+   cd docs
+   ```
+
+   You should see `docs` at the end of your terminal prompt.
+
+3. Start the preview.
+
+   ```sh
+   mint dev
+   ```
+
+   You should see `preview ready` and a `localhost` address. Open it in your browser.
+
+4. Press `Ctrl+C` to stop, then check the links.
+
+   ```sh
+   mint broken-links
+   ```
+
+   You should see `success no broken links found`.
 
 ## Before you open a pull request
 

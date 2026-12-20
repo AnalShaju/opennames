@@ -1,0 +1,168 @@
+---
+title: Run your own copy
+sidebarTitle: Self-hosting
+description: Run OpenNames on your computer, or put your own copy online.
+---
+
+You only need this page if you want your own server. To use the public one, see [Install](/install).
+
+The server is built to run as a **Cloudflare Worker**: a small program that runs on Cloudflare's computers. You can also run it on your own computer to try it.
+
+## Requirements
+
+- [Git](https://git-scm.com/downloads), a tool that downloads code.
+- [Node.js](https://nodejs.org/en/download) 22 or later, which runs the code. It comes with **npm**, which installs the code OpenNames needs.
+- A [Cloudflare account](https://developers.cloudflare.com/fundamentals/account/create-account/), only if you want to put it online.
+
+```sh
+node --version
+```
+
+You should see a version that starts with `v22` or a higher number.
+
+## Clone and install
+
+To **clone** means to download a copy of the code.
+
+```sh
+git clone https://github.com/AnalShaju/opennames.git
+```
+
+You should see a new folder named `opennames`.
+
+```sh
+cd opennames
+```
+
+You should see `opennames` at the end of your terminal prompt.
+
+```sh
+npm ci
+```
+
+You should see a line that says how many packages were added.
+
+## Run it on your computer
+
+```sh
+npx wrangler dev
+```
+
+You should see `Ready on http://127.0.0.1:8787`. **Wrangler** is Cloudflare's command tool.
+
+To check it, open `http://localhost:8787/health` in your browser. You should see `{"status":"ok","service":"opennames"}`. **localhost** means your own computer.
+
+Leave this running while you use it. Press `Ctrl+C` to stop it. Lookups still go to the real public registries, so you need an internet connection.
+
+## Connect your local copy
+
+Only apps on the same computer can reach `localhost`. The Claude website and ChatGPT cannot.
+
+Open a second terminal. For Claude Code, run this.
+
+```sh
+claude mcp add --transport http --scope user opennames-local http://localhost:8787/mcp
+```
+
+You should see a line that starts with `Added HTTP MCP server opennames-local`.
+
+```sh
+claude mcp list
+```
+
+You should see `opennames-local` followed by `Connected`.
+
+For Codex, run this instead.
+
+```sh
+codex mcp add opennames-local --url http://localhost:8787/mcp
+```
+
+You should see `Added global MCP server 'opennames-local'.`
+
+For Cursor, follow [Install](/install) and use `http://localhost:8787/mcp` as the address.
+
+## Put it online
+
+To **deploy** means to put your copy on the internet. The settings are in `wrangler.jsonc`. No passwords, keys or environment variables are needed for the Worker.
+
+<Warning>
+The Worker is named `mcp` in `wrangler.jsonc`. If your Cloudflare account already has a Worker with that name, deploying replaces it. Change the name first.
+</Warning>
+
+First, check that the Worker builds. This does not upload anything.
+
+```sh
+npm run build:worker
+```
+
+You should see `--dry-run: exiting now.`
+
+Sign in to Cloudflare.
+
+```sh
+npx wrangler login
+```
+
+You should see your browser open and ask you to allow access.
+
+Upload your copy.
+
+```sh
+npx wrangler deploy
+```
+
+You should see an address that ends in `workers.dev`.
+
+Your server address is that address with `/mcp` added. To connect to it, follow [Install](/install) and use your address in place of the public one.
+
+Cloudflare can also [deploy automatically from your own GitHub copy](https://developers.cloudflare.com/workers/ci-cd/builds/). Use `npx wrangler deploy` as the deploy command.
+
+The server logs errors without the names you check. Cloudflare's monitoring is turned on in `wrangler.jsonc`.
+
+## Run it without Cloudflare
+
+There is also a plain Node.js server. It expects an **HTTPS** (encrypted web) address, so you need your own web server in front of it to handle the encryption. It only answers requests sent to the address you give it.
+
+```sh
+npm run build
+```
+
+You should see `Build success`.
+
+Start it with your own address in place of `mcp.example.com`.
+
+<CodeGroup>
+
+```sh macOS or Linux
+MCP_URL=https://mcp.example.com/mcp npm start
+```
+
+```powershell Windows PowerShell
+$env:MCP_URL="https://mcp.example.com/mcp"; npm start
+```
+
+</CodeGroup>
+
+You should see `OpenNames listening for https://mcp.example.com/mcp`.
+
+Unlike the Worker, this server cannot check `.io` domains. See [Limitations](/limitations).
+
+## Environment variables
+
+An **environment variable** is a setting you give a program when you start it. Only the Node.js server uses the ones below. It does not read `.env` files.
+
+| Name | Required | Default | What it does |
+| --- | --- | --- | --- |
+| `MCP_URL` | Yes | none | Your public address. Must start with `https://` and end in `/mcp`. |
+| `HOST` | No | `127.0.0.1` | The network address to listen on. Must be an IP address. |
+| `PORT` | No | `3000` | The port (numbered door) to listen on. |
+| `TRUSTED_PROXY_IP` | No | none | The IP address of your web server in front. If set, only requests from it with an `X-Real-IP` header are accepted. |
+| `WHOIS_IE` | No | `false` | Set to `true` to check `.ie` domains. |
+
+The tests read two more.
+
+| Name | Used by | What it does |
+| --- | --- | --- |
+| `MCP_URL` | `npm run test:mcp` | The server to test. |
+| `BROWSER_CHANNEL` | `npm run test:website` | The browser to test with. Defaults to `chrome`. |

@@ -1,0 +1,74 @@
+---
+title: Limitations
+description: What OpenNames cannot do, and what happens when a check fails.
+---
+
+## "Not registered" does not mean you can have it
+
+"Not registered" (domains) and "No package found" (npm, PyPI) both come from the status `not_found`: no registration record was found. A **registrar** (a company that sells domains) may still refuse the name: it can be reserved, blocked or sold at a special price. npm and PyPI can also refuse a name. Private npm packages cannot be seen, so they show as `not_found`.
+
+Always confirm with a registrar, or by publishing the package.
+
+## Only some domain endings work
+
+OpenNames can check an ending if it has a public **RDAP** service (the newer way registries publish records) listed by **IANA** (the organisation that keeps the list of endings). On the public server it also checks `.io` using **WHOIS**, an older way. On 20 December 2026 that came to 1,206 endings.
+
+| On the public server, that day | Endings |
+| --- | --- |
+| Worked | `.com`, `.net`, `.org`, `.dev`, `.app`, `.ai`, `.xyz`, `.io`, `.uk` (including `.co.uk`) |
+| Did not work | `.co`, `.de`, `.me`, `.us`, `.eu` |
+
+An ending that does not work returns `unsupported`. For `.co`, the registry's rules do not allow automated checks. Ask your app to use the `supported_tlds` tool to check any other ending.
+
+The Node.js server you run yourself cannot check `.io`. It can check `.ie` if you turn on `WHOIS_IE`.
+
+You must give a domain you could register. `www.example.com` returns `invalid`.
+
+## No prices, no buying
+
+OpenNames shows no prices. It cannot register a domain or publish a package. It does not check trademarks or social media names.
+
+## Bulk checks have a maximum
+
+- `domain_bulk`: up to 25 domains, or one name with up to 25 endings.
+- `name_check`: up to 25 endings, plus npm and PyPI.
+
+Asking for more rejects the whole request, and nothing is checked.
+
+## Rate limits
+
+A **rate limit** is a cap on how many requests are allowed in a period. These apply to the public server.
+
+| Limit | What you get |
+| --- | --- |
+| 60 requests a minute from one internet address | HTTP error 429. Wait 60 seconds. |
+| 600 requests a minute from everyone together | HTTP error 429. Wait 60 seconds. |
+| 12 requests at the same moment, per running copy of the server | HTTP error 503. Wait 2 seconds. |
+| A request larger than 16 KB, or several messages in one request | The request is refused. |
+
+Cloudflare counts the first two separately in each of its locations, so they are approximate.
+
+`.io` has its own limit: one check every 5 seconds for each running copy of the server. All users of that copy share it. If you check several `.io` names together, the rest usually come back `rate_limited`.
+
+## Timeouts and failures
+
+- Each request to a registry gets 5 seconds. A timeout returns `unknown`, and is not tried again.
+- A network error, or a temporary server error from a registry, is tried one more time.
+- If a registry says it has too many requests, you get `rate_limited`. OpenNames does not try again by itself.
+- One request can only make a limited number of outside calls. In a very large check, some results can come back `unknown`.
+
+A failed check is never reported as `not_found`.
+
+## Results can change
+
+Each result is true only for the moment in `checkedAt`. Someone can register the name a minute later.
+
+The server also remembers some answers for a short time, so a result can be a little old:
+
+| Result | Public server | Your own Node.js server |
+| --- | --- | --- |
+| Registered domain | up to 15 minutes | up to 1 minute |
+| Existing package | up to 5 minutes | up to 1 minute |
+| `not_found` | up to 1 minute | up to 1 minute |
+
+`checkedAt` always shows when the registry was really asked.

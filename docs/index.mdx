@@ -1,0 +1,31 @@
+---
+title: Introduction
+description: What OpenNames is and what you can ask it.
+---
+
+OpenNames is a free, open-source tool that lets your AI app check whether a name is already taken. It is an **MCP server**: MCP (Model Context Protocol) is a standard way for AI apps to use outside tools, and a **server** is a program that answers requests over a network. You do not need an account or a password.
+
+## What it can do
+
+- Look up a **domain** (a web address such as `example.com`): whether it is registered, by which company, and when it expires.
+- Check up to 25 domains, or one name across up to 25 endings such as `.com` and `.dev`.
+- Look up an **npm package** (shared JavaScript code, listed on [npm](https://www.npmjs.com)).
+- Look up a **PyPI project** (shared Python code, listed on [PyPI](https://pypi.org)).
+- Check one name across domains, npm and PyPI at once.
+
+## Example question
+
+After you connect your AI app, ask it something like this:
+
+```text
+Use OpenNames to check the name "prunely" on domains, npm and PyPI.
+```
+
+The answer shows what each public record said, where it came from and when it was checked.
+
+## Next
+
+- [Connect your AI app](/install)
+- [See what each tool does](/tools)
+- [Run your own copy](/self-hosting)
+- [Know the limits](/limitations)

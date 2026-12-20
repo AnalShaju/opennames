@@ -45,14 +45,16 @@ npm run typecheck:website
 - `src/runtime/`: WHOIS connections for Node.js and Workers.
 - `src/worker.ts`: Cloudflare Worker entry point.
 - `tests/`: server tests. `website/tests/`: browser tests.
-- `website/`: landing page (see `website/README.md`). `docs/`: longer guides.
+- `website/`: landing page (see `website/README.md`). `docs/`: documentation site (`architecture.md` is not published).
+## Writing docs
+Pages live in `docs/`. Add new pages to `docs/docs.json`. Preview with the Mintlify CLI: `npm i -g mint`, then `mint dev` in `docs/` (Node.js 22.20+).
 ## MCP tools
 All tools are registered in `src/mcp/tools.ts`, which both servers use. To add one:
 1. Write the lookup in a new file under `src/core/providers/`. Add its types to `src/core/types.ts` and its input check to `src/core/validation.ts`.
 2. Return it from `createEngine` in `src/core/index.ts`.
 3. Call `server.registerTool` in `src/mcp/tools.ts`: a `snake_case` name, the shared `annotations`, a `z.strictObject` input, and `toolResult(...)`. The description must make sense on its own and say what each status means.
 4. Add `tests/<name>.test.ts`. Update the tool lists in `tests/mcp.test.ts` (and its `fakeEngine`), `tests/worker.mjs` and `tests/transport.mjs`. Run `npm test` and `npm run test:worker`.
-5. Update the tools table in `README.md`, `docs/tools.mdx` and `website/components/tool-grid.tsx`, and every "six tools" mention.
+5. Update the tools table in `README.md` and `website/components/tool-grid.tsx`, add a section to `docs/tools.mdx`, and change every "six tools" mention.
 ## Code rules
 - In `src/` and `tests/`, relative imports end in `.js`. In `website/`, use `@/` imports.
 - Follow the existing style: `createX` factory functions, `camelCase` values, `PascalCase` types, `kebab-case` file names.

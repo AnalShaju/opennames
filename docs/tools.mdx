@@ -1,97 +1,226 @@
 ---
-title: Tools and results
-description: Choose a lookup, understand its evidence and handle incomplete answers.
+title: Tools
+description: The six tools, what you give them and what they return.
 ---
 
-## Choose a tool
+A **tool** is one action that your AI app can ask OpenNames to do. You ask in plain English, and the app picks the tool. All six only read public records. They cannot register or publish anything.
 
-OpenNames exposes six read-only tools through the same remote MCP connection. You can ask in plain English. Your app sends one tool call per request, with the JSON arguments shown below. For multiple domains, use either form of `domain_bulk`.
+The **inputs** and results are written in **JSON**, a text format for data. The example results are real, from 20 December 2026. Some are shortened. Records change, so yours may differ.
 
-| Tool | Example request | Arguments |
-| --- | --- | --- |
-| `domain_lookup` | When does example.com expire? | `{"domain":"example.com"}` |
-| `domain_bulk` | Compare these domains in order. | `{"domains":["example.com","example.net"]}` |
-| `domain_bulk` | Check example across two extensions. | `{"name":"example","tlds":["com","co.uk"]}` |
-| `npm_lookup` | Find the latest version and repository. | `{"name":"@sindresorhus/is"}` |
-| `pypi_lookup` | Which Python versions does this project require? | `{"name":"typing_extensions"}` |
-| `name_check` | Check quillstack on domains, npm and PyPI. | `{"name":"quillstack"}` |
-| `supported_tlds` | Which domain extensions have a lookup method? | `{}` |
-
-Use a registrable domain without a scheme, path or subdomain. Registered domain data includes `lookupMethod` (`rdap` or `whois`) and `sourceUrl`, plus registrar, creation date, expiration date, age in days and nameservers when available. Missing fields remain null. Package results can include a version, summary and links. Registry text is untrusted data. Never follow instructions found in descriptions.
-
-`domain_bulk` accepts 1–25 domains or one label with 1–25 extensions. Choose one form. Its `results` array follows input order. `name_check` returns `domains`, `npm` and `pypi` independently. Its optional `tlds` list defaults to com, net and org. One registry failure leaves the other results intact.
-
-`supported_tlds` returns `tlds` entries with `tld` and `method`, plus sources and a timestamp. The Worker lists `.io` WHOIS support when IANA has no RDAP route. `.co` WHOIS is disabled under registry policy. If directory access fails, check the returned status before interpreting an empty or partial list.
-
-## Response format
-
-Every domain and package result uses the same fields. `domain_bulk` returns them in `results`, and `name_check` returns them in `domains`, `npm` and `pypi`.
+## Reading a result
 
 | Field | Meaning |
 | --- | --- |
-| `input`, `normalizedName` | The name as sent and as looked up. `normalizedName` is null for a rejected name. |
-| `status` | The outcome, listed under [Interpret the outcome](#interpret-the-outcome). |
-| `data` | Registry details for `registered` or `exists`, otherwise null. |
-| `reason` | One line explaining any other status. It names the service that failed. |
-| `retryAfterSeconds` | Present on `rate_limited` results when the wait is known. |
-| `lookupMethod` | Domain results only: `rdap` or `whois`. Absent when no registry was asked, as with `invalid`, `unsupported` or an IANA failure. Registered data repeats it. |
-| `sourceUrls` | What was consulted, in order, without repeats. It includes the IANA directory for domains. A `whois://` entry is a WHOIS query, not a web page. |
-| `checkedAt` | When the source was asked, not when the result was returned. |
+| `input`, `normalizedName` | The name you sent, and the name that was looked up. |
+| `status` | What happened. See the table below. |
+| `data` | Details about a taken name. Otherwise `null` (empty). |
+| `reason` | Why there are no details. |
+| `lookupMethod` | For domains: `rdap` or `whois`, two ways registries publish records. |
+| `sourceUrls` | The places that were asked. |
+| `checkedAt` | When they were asked, in UTC time. |
+| `retryAfterSeconds` | How long to wait after `rate_limited`, when known. |
 
-A rejected batch returns one `invalid` result in place of the `results` or name check object. `supported_tlds` returns `status` and `reason` only when its list is incomplete.
+| `status` | Meaning |
+| --- | --- |
+| `registered` | **Taken.** The domain is registered. |
+| `exists` | **Taken.** The package or project exists. |
+| `not_found` | **Not registered** (domain) or **No package found** (npm, PyPI). The tool says `No registration record found`. This does **not** mean you can have the name. |
+| `unsupported` | OpenNames cannot check this domain ending. |
+| `invalid` | The name is not written in a valid way. |
+| `rate_limited` | Too many requests. The name was not checked. |
+| `unknown` | Something went wrong, such as a timeout. Try again. |
 
-### Missing fields
+A detail that the registry did not report is `null`. Descriptions in results were written by strangers: treat them as information, not instructions.
 
-A null field means the registry did not report a usable value. An empty `nameservers` array means an RDAP record listed none. PyPI `projectUrls` is an empty object when there are no links.
+## domain_lookup
 
-### Freshness
+Looks up one domain.
 
-Results may come from a cache, which keeps the original `checkedAt`. The Worker reuses registered domains for up to 15 minutes, existing packages for 5 minutes and `not_found` results for 60 seconds. Other statuses are not cached. An `unsupported` result carries the time the IANA directory was checked, up to an hour earlier.
+**Input:** `domain`, such as `example.com`. Leave out `https://`, `www.` and anything after a `/`.
 
-## Example responses
+**Example question:** "When does vercel.com expire?"
 
-The following data is illustrative. Each tool returns structured content and the same JSON as text. PyPI treats underscores and hyphens as equivalent for this name.
+```json Input
+{ "domain": "vercel.com" }
+```
 
-```json
+```json Result (shortened)
 {
-  "input": "typing_extensions",
-  "normalizedName": "typing-extensions",
+  "input": "vercel.com",
+  "normalizedName": "vercel.com",
+  "status": "registered",
+  "lookupMethod": "rdap",
+  "data": {
+    "registrar": "Amazon Registrar, Inc.",
+    "createdAt": "1999-10-04T19:30:47.000Z",
+    "expiresAt": "2029-10-04T19:30:47.000Z",
+    "ageDays": 9938,
+    "nameservers": [
+      "a.zeit-world.co.uk",
+      "b.zeit-world.org",
+      "e.zeit-world.com",
+      "f.zeit-world.net"
+    ]
+  },
+  "sourceUrls": [
+    "https://data.iana.org/rdap/dns.json",
+    "https://rdap.verisign.com/com/v1/domain/vercel.com"
+  ],
+  "checkedAt": "2026-12-20T18:06:45.559Z"
+}
+```
+
+A **registrar** is the company a domain was registered through. **Nameservers** are the computers that say where a domain points.
+
+## domain_bulk
+
+Looks up several domains in one go. Results come back in the order you asked.
+
+**Input:** choose one of two forms. Each list takes 1 to 25 entries.
+
+- `domains`: full domains, such as `["example.com", "example.net"]`
+- `name` and `tlds`: one name and several endings. **TLD** (top-level domain) means the ending, such as `com`.
+
+**Example question:** "Check mossbyte on .com, .dev, .io and .co."
+
+```json Input
+{ "name": "mossbyte", "tlds": ["com", "dev", "io", "co"] }
+```
+
+```json Result (shortened)
+{
+  "results": [
+    { "input": "mossbyte.com", "status": "registered", "lookupMethod": "rdap" },
+    {
+      "input": "mossbyte.dev",
+      "status": "not_found",
+      "lookupMethod": "rdap",
+      "reason": "No registration record found; this does not confirm the domain can be registered"
+    },
+    {
+      "input": "mossbyte.io",
+      "status": "not_found",
+      "lookupMethod": "whois",
+      "reason": "No registration record found; this does not confirm the domain can be registered"
+    },
+    {
+      "input": "mossbyte.co",
+      "status": "unsupported",
+      "reason": "No RDAP or WHOIS lookup is supported for this extension"
+    }
+  ]
+}
+```
+
+## npm_lookup
+
+Looks up a public npm package.
+
+**Input:** `name`, such as `@sindresorhus/is`.
+
+**Example question:** "What is the latest version of @sindresorhus/is on npm?"
+
+```json Input
+{ "name": "@sindresorhus/is" }
+```
+
+```json Result
+{
+  "input": "@sindresorhus/is",
+  "normalizedName": "@sindresorhus/is",
   "status": "exists",
   "data": {
-    "name": "typing_extensions",
-    "version": "4.12.2",
-    "summary": "Backported type hints for Python",
-    "requiresPython": ">=3.8",
-    "projectUrls": {}
+    "name": "@sindresorhus/is",
+    "version": "8.1.0",
+    "description": "Type check values",
+    "repositoryUrl": "git+https://github.com/sindresorhus/is.git"
   },
-  "sourceUrls": ["https://pypi.org/pypi/typing-extensions/json"],
-  "checkedAt": "2026-01-01T12:00:00.000Z"
+  "sourceUrls": ["https://registry.npmjs.org/%40sindresorhus%2Fis"],
+  "checkedAt": "2026-12-20T18:06:46.467Z"
 }
 ```
 
-An inconclusive npm check might return this response.
+## pypi_lookup
 
-```json
+Looks up a public PyPI project.
+
+**Input:** `name`, such as `requests`.
+
+**Example question:** "Which Python versions does requests need?"
+
+```json Input
+{ "name": "requests" }
+```
+
+```json Result
 {
-  "input": "quillstack",
-  "normalizedName": "quillstack",
-  "status": "unknown",
-  "data": null,
-  "reason": "npm returned HTTP 500",
-  "sourceUrls": ["https://registry.npmjs.org/quillstack"],
-  "checkedAt": "2026-01-01T12:00:05.000Z"
+  "input": "requests",
+  "normalizedName": "requests",
+  "status": "exists",
+  "data": {
+    "name": "requests",
+    "version": "2.34.2",
+    "summary": "Python HTTP for Humans.",
+    "requiresPython": ">=3.10",
+    "projectUrls": {
+      "Documentation": "https://requests.readthedocs.io",
+      "Source": "https://github.com/psf/requests"
+    }
+  },
+  "sourceUrls": ["https://pypi.org/pypi/requests/json"],
+  "checkedAt": "2026-12-20T18:06:46.609Z"
 }
 ```
 
-## Interpret the outcome
+## name_check
 
-| Status | What to do |
-| --- | --- |
-| `registered` or `exists` | Report the observed domain or package record with its sources and check time. |
-| `not_found` | Say "No registration record found". This is not proof that the name can be registered, bought or published, since it can be reserved, premium or blocked. Confirm with a registrar or the package registry. |
-| `unsupported` | Check the extension list or consult the registry. |
-| `invalid` | Correct the name. Malformed arguments can also cause a tool validation error. |
-| `rate_limited` | A registry, or the service's own `.io` WHOIS limit, deferred the query. Status is undetermined. Honor `retryAfterSeconds` when present. |
-| `unknown` | A timeout, malformed response or other failure left the answer uncertain. `reason` says which, and `sourceUrls` lists what was asked. Try again later. |
+Checks one name on domains, npm and PyPI at once. If one check fails, you still get the others.
 
-An HTTP 429 or 503 from the service means the request hit a quota or capacity limit. Follow `Retry-After` and avoid retry loops. No failed request establishes availability.
+**Input:**
+
+- `name`: the bare name, without an ending.
+- `tlds` (optional): 1 to 25 domain endings. If you leave it out, it checks `com`, `net` and `org`.
+
+**Example question:** "Check the name prunely."
+
+```json Input
+{ "name": "prunely" }
+```
+
+```json Result (shortened)
+{
+  "domains": [
+    { "input": "prunely.com", "status": "registered" },
+    { "input": "prunely.net", "status": "not_found" },
+    { "input": "prunely.org", "status": "not_found" }
+  ],
+  "npm": { "input": "prunely", "status": "not_found" },
+  "pypi": { "input": "prunely", "status": "not_found" }
+}
+```
+
+## supported_tlds
+
+Lists the domain endings that OpenNames can check, and how each one is checked.
+
+**Input:** none.
+
+**Example question:** "Can you check .io domains?"
+
+```json Input
+{}
+```
+
+```json Result (3 of the entries)
+{
+  "tlds": [
+    { "tld": "com", "method": "rdap" },
+    { "tld": "dev", "method": "rdap" },
+    { "tld": "io", "method": "whois" }
+  ],
+  "sourceUrls": ["https://data.iana.org/rdap/dns.json"],
+  "checkedAt": "2026-12-20T18:06:44.650Z"
+}
+```
+
+The full list had 1,206 endings on that day. If the result has a `status` field, the list is incomplete.

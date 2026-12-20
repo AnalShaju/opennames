@@ -6,6 +6,8 @@
 
 OpenNames lets AI apps like Claude check whether a website address or a package name is already taken.
 
+Docs: [link to be added]
+
 A website address such as `example.com` is called a **domain**. A **package** is a piece of code that other people can install. JavaScript packages are listed on [npm](https://www.npmjs.com/), and Python packages are listed on [PyPI](https://pypi.org/).
 
 ## What can it do?
@@ -189,7 +191,7 @@ These steps follow [OpenAI's guide](https://help.openai.com/en/articles/12584461
 
 ### Other apps
 
-Any app that can connect to a remote MCP server over **Streamable HTTP** should be able to use the address above. Streamable HTTP is the way MCP messages travel over the internet. There are more examples, including Gemini CLI, OpenCode and OpenClaw, in the [setup guide](docs/setup.mdx).
+Any app that can connect to a remote MCP server over **Streamable HTTP** should be able to use the address above. Streamable HTTP is the way MCP messages travel over the internet. If it does not work, see the common problems in the [install guide](docs/install.mdx).
 
 ## Example
 
@@ -309,7 +311,7 @@ The website is a separate project in the [`website`](website/README.md) folder. 
 
 ### Put your own copy online
 
-To put your server on Cloudflare, follow the [Cloudflare guide](docs/hosting.mdx).
+To put your server on Cloudflare, follow the [self-hosting guide](docs/self-hosting.mdx).
 
 <details>
 <summary>Advanced: run the Node.js version on your own machine</summary>

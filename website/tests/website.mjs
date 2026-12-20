@@ -132,11 +132,11 @@ test('App-specific setup lives in the documentation, not on the homepage', async
   assert.equal(await page.locator('#connect a').count(), 0);
   await page.locator('footer').getByText('Setup guide').click();
   const dialog = page.getByRole('dialog');
-  assert.match(await dialog.getByRole('link', { name: /Setup instructions for each app/ }).getAttribute('href'), /docs\/setup\.mdx$/);
+  assert.match(await dialog.getByRole('link', { name: /Setup instructions for each app/ }).getAttribute('href'), /#quick-start$/);
   assert.doesNotMatch(await dialog.innerText(), /Claude|Codex|Cursor|ChatGPT|Gemini|OpenCode|OpenClaw/);
-  const docs = await readFile(join(root, '..', 'docs', 'setup.mdx'), 'utf8');
-  for (const app of ['Claude', 'Claude Code', 'Codex', 'Cursor', 'ChatGPT', 'Gemini CLI', 'OpenCode', 'OpenClaw']) {
-    assert.match(docs, new RegExp(`^## ${app}\\r?$`, 'm'), `${app} instructions`);
+  const docs = await readFile(join(root, '..', 'docs', 'install.mdx'), 'utf8');
+  for (const app of ['Claude', 'Claude Code', 'Cursor', 'Codex', 'ChatGPT']) {
+    assert.match(docs, new RegExp(`<Tab title="${app}">`), `${app} instructions`);
   }
   // Every client example, in the guide and the README, points at the address the site shows.
   const readme = await readFile(join(root, '..', 'README.md'), 'utf8');
@@ -144,11 +144,9 @@ test('App-specific setup lives in the documentation, not on the homepage', async
   for (const app of ['Claude', 'Claude Code', 'Cursor', 'Codex', 'ChatGPT']) {
     assert.match(quickStart, new RegExp(`^### ${app}\\r?$`, 'm'), `${app} quick start`);
   }
-  // Config values and command arguments, and in the README also an address on a line of its own.
-  for (const [text, pattern] of [
-    [docs, /(?:"(?:url|httpUrl)": "|url = ")([^"\s]+)/g],
-    [quickStart, /(?:"url": "|url = "|--url |--scope user opennames |^[ \t]*(?=https:))(https:[^"\s]+)/gm],
-  ]) {
+  // Config values, command arguments and addresses on a line of their own.
+  const pattern = /(?:"url": "|url = "|--url |--scope user opennames |^[ \t]*(?=https:))(https:[^"\s]+)/gm;
+  for (const text of [docs, quickStart]) {
     const addresses = [...text.matchAll(pattern)];
     assert.ok(addresses.length >= 6, 'the examples were found');
     for (const [, address] of addresses) assert.equal(address, endpoint);

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="22" viewBox="0 0 128 22">
+  <rect width="22" height="22" rx="6" fill="#0a0a0a"/>
+  <circle cx="8" cy="11" r="2.4" fill="#f7f7f5"/>
+  <circle cx="14.5" cy="11" r="2.5" fill="none" stroke="#f7f7f5" stroke-width="1.5"/>
+  <text x="30" y="16.5" font-family="Inter, system-ui, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="600" textLength="96" lengthAdjust="spacingAndGlyphs" fill="#0a0a0a">OpenNames</text>
+</svg>

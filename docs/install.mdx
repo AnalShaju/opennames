@@ -1,0 +1,154 @@
+---
+title: Connect your AI app
+sidebarTitle: Install
+description: Add OpenNames to Claude, Claude Code, Cursor, Codex or ChatGPT.
+---
+
+You do not need to install anything. A public copy of OpenNames is already running at this address:
+
+```text
+https://mcp.opennames-dev.workers.dev/mcp
+```
+
+Your app connects to it using **Streamable HTTP**, which is the way MCP messages travel over the internet. Choose no sign-in.
+
+The names you check are sent to the server and to public **registries** (the organisations that keep the official lists of names). Only check names you are happy to share.
+
+## Choose your app
+
+We tested the Claude Code steps and the Codex commands. The Claude, Cursor and ChatGPT steps come from each app's own guide, and we have not tried them ourselves. Apps change their menus, so names on your screen may differ.
+
+<Tabs>
+  <Tab title="Claude">
+    For the Claude website and desktop app. See [Claude's guide](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp). A **connector** is Claude's name for a link to an outside tool.
+
+    1. Open your [connectors page](https://claude.ai/customize/connectors).
+    2. Click **Add**, then **Add custom connector**.
+    3. Paste this address, then click **Continue**.
+
+       ```text
+       https://mcp.opennames-dev.workers.dev/mcp
+       ```
+
+    4. Choose **No sign-in**, then click **Add**.
+    5. In a chat, click **+** at the lower left, then **Connectors**, and turn OpenNames on.
+
+    **Check it worked:** ask `Use OpenNames to check example.com`. Claude should show that it used an OpenNames tool and say that the domain is registered.
+
+    Claude's guide says free accounts can add one custom connector. On Team and Enterprise plans, an owner of the organization has to add it first.
+  </Tab>
+  <Tab title="Claude Code">
+    [Claude Code](https://code.claude.com/docs/en/setup) runs in a **terminal**, a window where you type commands.
+
+    1. Run this command in your terminal.
+
+       ```sh
+       claude mcp add --transport http --scope user opennames https://mcp.opennames-dev.workers.dev/mcp
+       ```
+
+       You should see a line that starts with `Added HTTP MCP server opennames`.
+
+    2. **Check it worked.**
+
+       ```sh
+       claude mcp list
+       ```
+
+       You should see `opennames` followed by `Connected`.
+
+    3. Start Claude Code.
+
+       ```sh
+       claude
+       ```
+
+       You should see a place to type. Ask `Use OpenNames to check example.com`. Claude may ask for permission first.
+
+    To remove OpenNames later, run this command.
+
+    ```sh
+    claude mcp remove --scope user opennames
+    ```
+
+    You should see `Removed MCP server opennames`.
+  </Tab>
+  <Tab title="Cursor">
+    [Cursor](https://cursor.com/download) is a code editor with a built-in AI.
+
+    1. Open the file `mcp.json` in the `.cursor` folder inside your home folder. Create them if they do not exist. On Windows, your home folder is `C:\Users\your-name`.
+
+       ```text
+       ~/.cursor/mcp.json
+       ```
+
+    2. Paste this into the file and save it. **JSON** is a text format for settings. If the file already lists other servers, add only the `"opennames"` part inside `"mcpServers"`.
+
+       ```json
+       {
+         "mcpServers": {
+           "opennames": {
+             "url": "https://mcp.opennames-dev.workers.dev/mcp"
+           }
+         }
+       }
+       ```
+
+    3. Restart Cursor and open its **Customize** page.
+
+    **Check it worked:** `opennames` should be listed as an MCP server. Then ask `Use OpenNames to check example.com`.
+  </Tab>
+  <Tab title="Codex">
+    [Codex](https://developers.openai.com/codex/mcp) is OpenAI's coding assistant.
+
+    1. Run this command in your terminal.
+
+       ```sh
+       codex mcp add opennames --url https://mcp.opennames-dev.workers.dev/mcp
+       ```
+
+       You should see `Added global MCP server 'opennames'.`
+
+    2. Check that it was saved.
+
+       ```sh
+       codex mcp list
+       ```
+
+       You should see `opennames` marked as `enabled`.
+
+    3. **Check it worked:** start a new Codex chat and ask `Use OpenNames to check example.com`. Codex should show that it used an OpenNames tool.
+
+    If you would rather edit the settings file yourself, paste this into `~/.codex/config.toml`.
+
+    ```toml
+    [mcp_servers.opennames]
+    url = "https://mcp.opennames-dev.workers.dev/mcp"
+    ```
+  </Tab>
+  <Tab title="ChatGPT">
+    [OpenAI's guide](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) lists custom MCP servers for Business, Enterprise and Edu plans on the ChatGPT website. It does not say whether other plans have them.
+
+    1. Open the [Plugins page](https://chatgpt.com/plugins).
+    2. Click the plus button, then **Add custom MCP server**.
+    3. Type `opennames` as the name. Paste this address under **Connection** and choose **No authentication** (no sign-in).
+
+       ```text
+       https://mcp.opennames-dev.workers.dev/mcp
+       ```
+
+    4. Read the warning, select **I understand and want to continue**, then **Create as a plugin**.
+    5. Install the plugin and start a new chat.
+
+    **Check it worked:** type `@`, pick the plugin, then ask it to check `example.com`. The answer should say that the domain is registered.
+  </Tab>
+</Tabs>
+
+**Another app?** Any app that can connect to a remote MCP server over Streamable HTTP should work. Give it the address above and choose no sign-in.
+
+## Not working?
+
+**The app cannot connect.** Check that the address ends in `/mcp`. Without it, the server answers "not found". It is normal to see an error if you open the address in a web browser.
+
+**The AI answers but does not use OpenNames.** Check that it is turned on for this chat. Say "Use OpenNames" in your question. An answer without a tool call is the AI guessing.
+
+**You cannot find the option to add a server.** Your plan or your company may not allow custom servers. Ask your administrator, or try another app from the list above.

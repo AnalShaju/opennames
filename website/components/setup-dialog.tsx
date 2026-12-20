@@ -16,7 +16,7 @@ export function SetupGuide() {
       <h3 className={heading}>3. Try a lookup</h3>
       <p className={text}>Enable OpenNames in a chat and ask “Use OpenNames to check example.com and show the sources.”</p>
       <p className={text}>A missing record doesn’t guarantee you can register a name. An <code>unknown</code> result means the registry check was inconclusive.</p>
-      <a className="control mt-4 text-blue" href={`${githubUrl}/blob/main/docs/setup.mdx`}>Setup instructions for each app ↗</a>
+      <a className="control mt-4 text-blue" href={`${githubUrl}#quick-start`}>Setup instructions for each app ↗</a>
     </>
   );
 }
