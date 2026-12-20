@@ -38,7 +38,7 @@ export const conversations: Conversation[] = [
     line: 'Check a name on npm and as a domain.',
     question: 'I\'m building a CLI that cleans up old git branches, called Prunely. Is the name free on npm, and is prunely.dev available?',
     checks: 2,
-    answer: 'npm has no prunely package, and prunely.dev isn\'t registered. This doesn\'t confirm that you can publish or register either one.',
+    answer: 'npm has no prunely package, and prunely.dev isn\'t registered.',
     rows: [
       { label: 'npm: prunely', status: 'no_package' },
       { label: 'prunely.dev', status: 'not_registered' },
@@ -64,7 +64,7 @@ export const conversations: Conversation[] = [
     line: 'Check several names in one request.',
     question: 'Check these names for my startup: prunkit, mossbyte, plovaro, twiglume. Which ones have a free .com?',
     checks: 4,
-    answer: 'prunkit.com and twiglume.com aren\'t registered, while mossbyte.com and plovaro.com are taken. This doesn\'t confirm that the first two can be registered.',
+    answer: 'prunkit.com and twiglume.com aren\'t registered, while mossbyte.com and plovaro.com are taken.',
     rows: [
       { label: 'prunkit.com', status: 'not_registered' },
       { label: 'mossbyte.com', status: 'taken' },
