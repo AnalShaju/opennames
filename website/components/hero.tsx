@@ -8,7 +8,7 @@ export function Hero() {
       aria-labelledby="headline"
     >
       <div className="status-dot m-auto h-8 w-fit justify-center rounded-[30px] border border-line-strong bg-white px-3 upto-690:text-[12px]">
-        Open source · MIT · v0.1
+        Free &amp; Open Source
       </div>
       <h1
         id="headline"

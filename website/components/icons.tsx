@@ -28,6 +28,10 @@ export function PlayPauseIcon({ paused, ...props }: IconProps & { paused: boolea
   return <Icon {...props}><path d={paused ? 'M7 4l12 8-12 8Z' : 'M8 5v14m8-14v14'} /></Icon>;
 }
 
+export function ReplayIcon(props: IconProps) {
+  return <Icon {...props}><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /></Icon>;
+}
+
 export function WrenchIcon(props: IconProps) {
   return <Icon {...props}><path d="M14 6a5 5 0 0 1 6-1l-3 3 2 2 3-3a5 5 0 0 1-6 6l-8 8-3-3 8-8a5 5 0 0 1 1-4Z" /></Icon>;
 }

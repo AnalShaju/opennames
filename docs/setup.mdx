@@ -3,13 +3,11 @@ title: Connect OpenNames
 description: Add a remote server to an AI chat or coding agent and check your first domain.
 ---
 
-OpenNames exposes six read-only tools over stateless Streamable HTTP at `/mcp`. **The public endpoint is pending.** Once available, copy the complete HTTPS endpoint from the website or your operator. Replace `PASTE_MCP_URL_HERE` in the examples with that address.
+OpenNames exposes six read-only tools over stateless Streamable HTTP at `/mcp`. The public endpoint is `https://mcp.opennames-dev.workers.dev/mcp`. The examples below use it. If you run your own server, replace it with that server's complete HTTPS address ending in `/mcp`.
 
 ## Choose how to connect
 
-On a configured website, **Setup Prompt** is selected by default. Copy the instructions into your coding agent. The prompt asks it to preserve your MCP settings, check the six tools and look up example.com. Review changes before approving them.
-
-For manual setup, choose **MCP URL** and copy just the server address. Both tabs use the same endpoint. Copy stays disabled while the deployment URL is pending.
+Follow the section for your app below. The website also has a connection box with the server address under **MCP URL** and a one-line instruction for a coding agent under **Setup Prompt**.
 
 ## Before connecting
 
@@ -19,14 +17,14 @@ These instructions describe the client settings to try. **All eight clients are 
 
 ## Claude
 
-Open Settings → Connectors, add a custom connector called `opennames`, paste the URL and enable it in a chat. Claude reaches the endpoint from Anthropic’s network. On managed plans, a workspace owner or authorized admin may first need to add the connector for the organization. See [Claude custom connectors](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp).
+Open Settings → Connectors, add a custom connector called `opennames`, paste `https://mcp.opennames-dev.workers.dev/mcp` and enable it in a chat. Claude reaches the endpoint from Anthropic’s network. On managed plans, a workspace owner or authorized admin may first need to add the connector for the organization. See [Claude custom connectors](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp).
 
 ## Claude Code
 
 Add an HTTP entry to your project’s `.mcp.json`. Check the tools in Claude Code’s MCP settings. Managed server policies may restrict allowed URLs. See [Claude Code MCP settings](https://code.claude.com/docs/en/mcp).
 
 ```json
-{ "mcpServers": { "opennames": { "type": "http", "url": "PASTE_MCP_URL_HERE" } } }
+{ "mcpServers": { "opennames": { "type": "http", "url": "https://mcp.opennames-dev.workers.dev/mcp" } } }
 ```
 
 ## Codex
@@ -35,7 +33,7 @@ In MCP settings add a Streamable HTTP server or add this entry to your Codex `co
 
 ```toml
 [mcp_servers.opennames]
-url = "PASTE_MCP_URL_HERE"
+url = "https://mcp.opennames-dev.workers.dev/mcp"
 ```
 
 ## Cursor
@@ -43,19 +41,19 @@ url = "PASTE_MCP_URL_HERE"
 Add a URL server in MCP settings or merge this entry into the project’s `.cursor/mcp.json`. Enable it and approve tool calls when prompted. Team policy can restrict servers. See [Cursor’s MCP guide](https://cursor.com/guides/coding-agent-mcp).
 
 ```json
-{ "mcpServers": { "opennames": { "url": "PASTE_MCP_URL_HERE" } } }
+{ "mcpServers": { "opennames": { "url": "https://mcp.opennames-dev.workers.dev/mcp" } } }
 ```
 
 ## ChatGPT
 
-On ChatGPT web, open Plugins or your workspace’s custom apps settings. Choose the option to add a custom MCP server, enter the URL, choose no authentication and review the requested permissions. Test the draft in a new chat. Business, Enterprise and Edu workspaces can restrict creation, testing and publishing to authorized roles. If the option is missing, check [ChatGPT access and workspace requirements](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt). The endpoint must be reachable from the service.
+On ChatGPT web, open Plugins or your workspace’s custom apps settings. Choose the option to add a custom MCP server, enter `https://mcp.opennames-dev.workers.dev/mcp`, choose no authentication and review the requested permissions. Test the draft in a new chat. Business, Enterprise and Edu workspaces can restrict creation, testing and publishing to authorized roles. If the option is missing, check [ChatGPT access and workspace requirements](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt). The endpoint must be reachable from the service.
 
 ## Gemini CLI
 
 In `settings.json` use `httpUrl` for Streamable HTTP. Check the server in `/mcp`. Organizational allowlists or workspace trust settings can restrict discovery. See [Gemini MCP server settings](https://geminicli.com/docs/tools/mcp-server/).
 
 ```json
-{ "mcpServers": { "opennames": { "httpUrl": "PASTE_MCP_URL_HERE" } } }
+{ "mcpServers": { "opennames": { "httpUrl": "https://mcp.opennames-dev.workers.dev/mcp" } } }
 ```
 
 ## OpenCode
@@ -63,7 +61,7 @@ In `settings.json` use `httpUrl` for Streamable HTTP. Check the server in `/mcp`
 In `opencode.jsonc` add a remote entry under `mcp.servers`. This is the layout OpenCode documents for V2. Check that the selected agent can use its tools. See [OpenCode MCP configuration](https://opencode.ai/docs/mcp-servers/).
 
 ```json
-{ "mcp": { "servers": { "opennames": { "type": "remote", "url": "PASTE_MCP_URL_HERE" } } } }
+{ "mcp": { "servers": { "opennames": { "type": "remote", "url": "https://mcp.opennames-dev.workers.dev/mcp" } } } }
 ```
 
 ## OpenClaw
@@ -75,7 +73,7 @@ Add the server under `mcp.servers` in your OpenClaw configuration. Agent tool po
   "mcp": {
     "servers": {
       "opennames": {
-        "url": "PASTE_MCP_URL_HERE",
+        "url": "https://mcp.opennames-dev.workers.dev/mcp",
         "transport": "streamable-http",
         "enabled": true
       }

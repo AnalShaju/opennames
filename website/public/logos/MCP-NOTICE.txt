@@ -1,0 +1,4 @@
+mcp.svg is the Model Context Protocol mark, taken from docs/logo/light.svg in
+https://github.com/modelcontextprotocol/modelcontextprotocol
+
+Only the wordmark's lettering was left out. See that repository's LICENSE for its terms.

@@ -7,6 +7,8 @@ description: Connect the existing GitHub repository to Workers and check the rem
 
 The Worker entry point is `src/worker.ts`. It serves stateless Streamable HTTP at `/mcp` and a small JSON response at `/health`. It reuses the same six MCP tools and registry engine as the Node test adapter. The website is a separate build and is not included in the Worker bundle. `wrangler.jsonc` names the Worker `mcp`, enables `nodejs_compat`, adds two rate-limit bindings and enables Workers observability.
 
+The project's public deployment is `https://mcp.opennames-dev.workers.dev/mcp`. The steps below deploy your own copy, which gets its own address.
+
 ## Connect the existing GitHub repository
 
 1. Open [Cloudflare dashboard](https://dash.cloudflare.com/) and choose **Workers & Pages** → **Create** → **Import a repository**. Connect GitHub and select **AnalShaju/opennames**.
@@ -14,7 +16,7 @@ The Worker entry point is `src/worker.ts`. It serves stateless Streamable HTTP a
 3. Confirm the deployment preview shows the Worker source, not `website/`. Finish the dashboard setup. Do not add a website static-assets directory.
 4. After deployment, copy the actual `https://…workers.dev` address shown in the dashboard. Its MCP endpoint is that address plus `/mcp`. Open `/health` to check the service. No custom domain is required.
 5. Run the official-client verification with `MCP_URL` set to the confirmed HTTPS endpoint, using `npm run test:mcp`. Test all six tools and inspect status, sources and timestamps.
-6. Build the separate website with that same `MCP_URL` when you are ready to publish it: run `npm ci --prefix website`, then `npm run build:website`. Upload `website/out/` to a static host, at the root of its domain. Without `MCP_URL` the site shows a pending state.
+6. Set that endpoint in `website/lib/site.ts`, which is what the website shows and copies. When you are ready to publish the separate website, run `npm ci --prefix website`, then `npm run build:website`. Upload `website/out/` to a static host, at the root of its domain.
 
 On each update to the selected GitHub branch, Cloudflare builds and deploys the Worker. Review Cloudflare's build logs and check `/health` and MCP after a change. This repository has no automatic push or deployment step.
 

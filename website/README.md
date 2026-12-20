@@ -15,7 +15,7 @@ Run these in `website/`, after `npm ci`.
 
 Linting runs from the repository root with `npm run lint`.
 
-Set `MCP_URL` to an HTTPS URL ending in `/mcp` when building to show your endpoint. It is checked by the same rule the server uses ([`src/mcp/config.ts`](../src/mcp/config.ts)). Without it, the copy buttons are disabled and the page says the URL is pending.
+The public MCP endpoint the site shows and copies is set in [`lib/site.ts`](lib/site.ts).
 
 The site expects to be served from the root of a domain.
 
@@ -46,10 +46,10 @@ The license dialog reads the repository's `LICENSE` at build time.
 
 **Header.** Below 691px the links move into a menu. It closes on a link or outside click, and on Escape, which returns focus to the menu button.
 
-**Connect box.** "Setup Prompt" is selected first. Arrow keys, Home and End switch tabs. The hint below follows the tab.
+**Connect box.** "MCP URL" is selected first. Arrow keys, Home and End switch tabs. The hint below follows the tab.
 
-**Copy buttons.** Disabled without `MCP_URL`. They show "Copied" for 1.8 seconds, or select the text and show "Copy manually" if the clipboard is unavailable. Switching tabs resets the label.
+**Copy buttons.** They show "Copied" for 1.8 seconds, or select the text and show "Copy manually" if the clipboard is unavailable. Switching tabs resets the label.
 
-**Demo.** Once 40% visible it reveals results one by one and moves to the next example. It stops while off screen, hidden or paused. "Run again" and the example buttons replay. With reduced motion there is no autoplay or pause button.
+**Demo.** Three tabs, each one example conversation from [`lib/conversations.ts`](lib/conversations.ts). The results come from OpenNames MCP tool calls made on the date in the footnote; to refresh them, run the lookups again and update the date. The question appears, the tool chip shows a short check, the answer streams in word by word, then the result card and closing line. Once the card is 40% visible each example plays for about ten seconds, then the next tab takes over. It stops while off screen or hidden. Pause stops the auto-advance, "Run again" restarts the example and a tab jumps to it. With reduced motion the finished conversation is shown, with no autoplay or pause button.
 
-**Dialogs.** Setup opens from "Docs", "Setup by app" and "Setup guide"; the license from "MIT License". Opening one does not change the URL. Escape or "Close" dismisses it and returns focus to the trigger. A backdrop click does nothing, and the page still scrolls behind it. Their text is also in the exported HTML, hidden, so search engines can read it.
+**Dialogs.** Setup opens from "Docs" and "Setup guide"; the license from "MIT License". Opening one does not change the URL. Escape or "Close" dismisses it and returns focus to the trigger. A backdrop click does nothing, and the page still scrolls behind it. Their text is also in the exported HTML, hidden, so search engines can read it.

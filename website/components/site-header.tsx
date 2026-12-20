@@ -30,7 +30,7 @@ export function SiteHeader() {
   }, [open]);
 
   return (
-    <header className="relative flex items-center gap-6 border-b border-line px-(--gutter) py-4 upto-690:gap-3.5 upto-690:py-3">
+    <header className="relative flex items-center gap-6 border-b border-line px-(--gutter) py-4 upto-690:gap-3.5 upto-690:py-3 upto-370:gap-2">
       <a data-testid="brand" className="control gap-2.5 text-[16px] font-semibold tracking-[-.02em] text-ink" href="#top">
         <img src="/mark.svg" width="22" height="22" alt="" />OpenNames
       </a>
@@ -56,10 +56,9 @@ export function SiteHeader() {
         <a className={link} href="#how">How it works</a>
         <a className={link} href="#tools">Tools</a>
         <SetupDialog trigger={<button className={link}>Docs</button>} />
-        <a className={link} href={githubUrl}><StarIcon className="size-3.5" />Star on GitHub</a>
       </nav>
       <Button asChild variant="solid" size="nav" className="upto-690:ml-auto">
-        <a href="#connect">Connect</a>
+        <a href={githubUrl} target="_blank" rel="noopener noreferrer"><StarIcon />Star on GitHub</a>
       </Button>
     </header>
   );

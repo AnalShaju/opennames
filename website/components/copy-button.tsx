@@ -3,9 +3,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { CopyIcon } from '@/components/icons';
 import { Button } from '@/components/ui/button';
-import { endpoint } from '@/lib/site';
 
-const sizes = { outline: 'copy', inverse: 'copy-large' } as const;
+const sizes = { copy: 'copy', inverse: 'copy-large' } as const;
 
 type Props = {
   /** The element whose text is copied, and selected if the clipboard is unavailable. */
@@ -15,7 +14,7 @@ type Props = {
   className?: string;
 };
 
-export function CopyButton({ target, variant = 'outline', icon, className = '' }: Props) {
+export function CopyButton({ target, variant = 'copy', icon, className = '' }: Props) {
   const [label, setLabel] = useState('Copy');
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -46,10 +45,9 @@ export function CopyButton({ target, variant = 'outline', icon, className = '' }
       variant={variant}
       size={sizes[variant]}
       className={className}
-      disabled={!endpoint}
       onClick={copy}
     >
-      {icon && <CopyIcon className="size-3.25 upto-370:hidden" />}<span aria-live="polite">{label}</span>
+      {icon && <CopyIcon className="size-3.25" />}<span aria-live="polite">{label}</span>
     </Button>
   );
 }
