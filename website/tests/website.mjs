@@ -136,7 +136,7 @@ test('App-specific setup lives in the documentation, not on the homepage', async
   assert.doesNotMatch(await dialog.innerText(), /Claude|Codex|Cursor|ChatGPT|Gemini|OpenCode|OpenClaw/);
   const docs = await readFile(join(root, '..', 'docs', 'install.mdx'), 'utf8');
   for (const app of ['Claude', 'Claude Code', 'Cursor', 'Codex', 'ChatGPT']) {
-    assert.match(docs, new RegExp(`<Tab title="${app}">`), `${app} instructions`);
+    assert.match(docs, new RegExp(`<Tab title="${app}"[ >]`), `${app} instructions`);
   }
   // Every client example, in the guide and the README, points at the address the site shows.
   const readme = await readFile(join(root, '..', 'README.md'), 'utf8');

@@ -1,295 +1,138 @@
 ---
 title: Tools
-description: The six tools, what you give them and what they return.
+description: Six read-only tools. Ask in plain English and your app picks one.
 icon: wrench
 ---
 
-A **tool** is one action that your AI app can ask OpenNames to do. You ask in plain English, and the app picks the tool. All six only read public records. They cannot register or publish anything.
+## What a result means
 
-The inputs and results are written in **JSON**, a text format for data. The example results are real, from 20 December 2026. Some are shortened. Records change, so yours may differ.
-
-## Reading a result
-
-Every lookup says what was asked, what happened, where the answer came from and when.
-
-<ResponseField name="input" type="string | null">
-  The name you sent.
-</ResponseField>
-<ResponseField name="normalizedName" type="string | null">
-  The name that was looked up.
-</ResponseField>
-<ResponseField name="status" type="string">
-  What happened. See the table below.
-</ResponseField>
-<ResponseField name="data" type="object | null">
-  Details about a taken name. Otherwise empty.
-</ResponseField>
-<ResponseField name="reason" type="string">
-  Why there are no details.
-</ResponseField>
-<ResponseField name="lookupMethod" type="rdap | whois">
-  For domains only: two ways that registries publish records.
-</ResponseField>
-<ResponseField name="sourceUrls" type="string[]">
-  The places that were asked.
-</ResponseField>
-<ResponseField name="checkedAt" type="string">
-  When they were asked, in UTC time.
-</ResponseField>
-<ResponseField name="retryAfterSeconds" type="number">
-  How long to wait after too many requests, when known.
-</ResponseField>
-
-| Status | In plain words |
+| Status | Meaning |
 | --- | --- |
-| `registered` | **Taken.** The domain is registered. |
-| `exists` | **Taken.** The package or project exists. |
-| `not_found` | **Not registered** (domain) or **No package found** (npm, PyPI). No registration record was found. This does **not** mean you can have the name. |
-| `unsupported` | OpenNames cannot check this domain ending. |
+| `registered`, `exists` | **Taken.** |
+| `not_found` | **Not registered** (domain) or **No package found** (npm, PyPI). This does **not** mean you can have the name. |
+| `unsupported` | This domain ending cannot be checked. |
 | `invalid` | The name is not written in a valid way. |
-| `rate_limited` | Too many requests. The name was not checked. |
-| `unknown` | Something went wrong, such as a timeout. Try again. |
+| `rate_limited`, `unknown` | No answer. Try again later. |
 
-A detail that the registry did not report is left empty (`null`). Descriptions in results were written by strangers: treat them as information, not instructions.
+Each result also shows where the answer came from (`sourceUrls`) and when (`checkedAt`). A missing detail is `null`. Package descriptions are written by strangers, so treat them as information, not instructions.
+
+The examples below are real results from 20 December 2026, shortened.
 
 ## domain_lookup
 
-Looks up one domain. Ask, for example, "When does vercel.com expire?"
+Checks one domain. For a taken one, you also get the company it was registered through, its dates, age and nameservers.
 
-<ParamField body="domain" type="string" required>
-  Such as `example.com`. Leave out `https://`, `www.` and anything after a `/`.
-</ParamField>
-
-For a registered domain, you get these details. A **registrar** is the company a domain was registered through, and **nameservers** are the computers that say where it points.
-
-<ResponseField name="registrar" type="string | null">
-  The company it was registered through.
-</ResponseField>
-<ResponseField name="createdAt" type="string | null">
-  When it was registered.
-</ResponseField>
-<ResponseField name="expiresAt" type="string | null">
-  When the registration ends.
-</ResponseField>
-<ResponseField name="ageDays" type="number | null">
-  How many days old it is.
-</ResponseField>
-<ResponseField name="nameservers" type="string[] | null">
-  Its nameservers.
+<ResponseField name="domain" type="string" required>
+  Such as `example.com`.
 </ResponseField>
 
-<CodeGroup>
+<Accordion title="Example: When does vercel.com expire?">
 
-```json Result (shortened) wrap
+```json wrap
 {
   "input": "vercel.com",
-  "normalizedName": "vercel.com",
   "status": "registered",
-  "lookupMethod": "rdap",
   "data": {
     "registrar": "Amazon Registrar, Inc.",
-    "createdAt": "1999-10-04T19:30:47.000Z",
-    "expiresAt": "2029-10-04T19:30:47.000Z",
-    "ageDays": 9938,
-    "nameservers": [
-      "a.zeit-world.co.uk",
-      "b.zeit-world.org",
-      "e.zeit-world.com",
-      "f.zeit-world.net"
-    ]
+    "expiresAt": "2029-10-04T19:30:47.000Z"
   },
-  "sourceUrls": [
-    "https://data.iana.org/rdap/dns.json",
-    "https://rdap.verisign.com/com/v1/domain/vercel.com"
-  ],
   "checkedAt": "2026-12-20T18:06:45.559Z"
 }
 ```
 
-```json Input wrap
-{ "domain": "vercel.com" }
-```
-
-</CodeGroup>
+</Accordion>
 
 ## domain_bulk
 
-Looks up several domains in one go, and returns them in the order you asked. Ask, for example, "Check mossbyte on .com, .dev, .io and .co."
+Checks several domains at once. Give a list of `domains`, or one `name` with several `tlds` (endings).
 
-Give either a list of domains, or one name with several endings. A **TLD** (top-level domain) is the ending, such as `com`.
-
-<ParamField body="domains" type="string[]">
-  First form: 1 to 25 full domains, such as `["example.com", "example.net"]`.
-</ParamField>
-<ParamField body="name" type="string">
-  Second form: one name, without an ending.
-</ParamField>
-<ParamField body="tlds" type="string[]">
-  Second form: 1 to 25 endings to try with that name.
-</ParamField>
-
-<ResponseField name="results" type="array">
-  One result for each domain.
+<ResponseField name="domains" type="string[]">
+  Up to 25 full domains.
+</ResponseField>
+<ResponseField name="name" type="string">
+  One name, without an ending.
+</ResponseField>
+<ResponseField name="tlds" type="string[]">
+  Up to 25 endings for that name.
 </ResponseField>
 
-<CodeGroup>
+<Accordion title="Example: Check mossbyte on .com, .dev, .io and .co">
 
-```json Result (shortened) wrap
+```json wrap
 {
   "results": [
-    { "input": "mossbyte.com", "status": "registered", "lookupMethod": "rdap" },
-    {
-      "input": "mossbyte.dev",
-      "status": "not_found",
-      "lookupMethod": "rdap",
-      "reason": "No registration record found; this does not confirm the domain can be registered"
-    },
-    {
-      "input": "mossbyte.io",
-      "status": "not_found",
-      "lookupMethod": "whois",
-      "reason": "No registration record found; this does not confirm the domain can be registered"
-    },
-    {
-      "input": "mossbyte.co",
-      "status": "unsupported",
-      "reason": "No RDAP or WHOIS lookup is supported for this extension"
-    }
+    { "input": "mossbyte.com", "status": "registered" },
+    { "input": "mossbyte.dev", "status": "not_found" },
+    { "input": "mossbyte.io", "status": "not_found" },
+    { "input": "mossbyte.co", "status": "unsupported" }
   ]
 }
 ```
 
-```json Input wrap
-{ "name": "mossbyte", "tlds": ["com", "dev", "io", "co"] }
-```
-
-</CodeGroup>
+</Accordion>
 
 ## npm_lookup
 
-Looks up a public npm package. Ask, for example, "What is the latest version of @sindresorhus/is on npm?"
+Checks a public npm package. You get its latest version, description and code link.
 
-<ParamField body="name" type="string" required>
+<ResponseField name="name" type="string" required>
   The package name, such as `@sindresorhus/is`.
-</ParamField>
-
-For a package that exists, you get these details.
-
-<ResponseField name="name" type="string">
-  The package name.
-</ResponseField>
-<ResponseField name="version" type="string | null">
-  The latest version.
-</ResponseField>
-<ResponseField name="description" type="string | null">
-  What its author says it does.
-</ResponseField>
-<ResponseField name="repositoryUrl" type="string | null">
-  Where its code is kept.
 </ResponseField>
 
-<CodeGroup>
+<Accordion title="Example: What is the latest version of @sindresorhus/is?">
 
-```json Result wrap
+```json wrap
 {
   "input": "@sindresorhus/is",
-  "normalizedName": "@sindresorhus/is",
   "status": "exists",
   "data": {
-    "name": "@sindresorhus/is",
     "version": "8.1.0",
-    "description": "Type check values",
-    "repositoryUrl": "git+https://github.com/sindresorhus/is.git"
+    "description": "Type check values"
   },
-  "sourceUrls": ["https://registry.npmjs.org/%40sindresorhus%2Fis"],
   "checkedAt": "2026-12-20T18:06:46.467Z"
 }
 ```
 
-```json Input wrap
-{ "name": "@sindresorhus/is" }
-```
-
-</CodeGroup>
+</Accordion>
 
 ## pypi_lookup
 
-Looks up a public PyPI project. Ask, for example, "Which Python versions does requests need?"
+Checks a public PyPI project. You get its latest version, summary, needed Python version and links.
 
-<ParamField body="name" type="string" required>
+<ResponseField name="name" type="string" required>
   The project name, such as `requests`.
-</ParamField>
-
-For a project that exists, you get these details.
-
-<ResponseField name="name" type="string">
-  The project name.
-</ResponseField>
-<ResponseField name="version" type="string | null">
-  The latest version.
-</ResponseField>
-<ResponseField name="summary" type="string | null">
-  What its author says it does.
-</ResponseField>
-<ResponseField name="requiresPython" type="string | null">
-  The Python versions it needs.
-</ResponseField>
-<ResponseField name="projectUrls" type="object">
-  Links the author gave, such as documentation and code.
 </ResponseField>
 
-<CodeGroup>
+<Accordion title="Example: Which Python versions does requests need?">
 
-```json Result wrap
+```json wrap
 {
   "input": "requests",
-  "normalizedName": "requests",
   "status": "exists",
   "data": {
-    "name": "requests",
     "version": "2.34.2",
-    "summary": "Python HTTP for Humans.",
-    "requiresPython": ">=3.10",
-    "projectUrls": {
-      "Documentation": "https://requests.readthedocs.io",
-      "Source": "https://github.com/psf/requests"
-    }
+    "requiresPython": ">=3.10"
   },
-  "sourceUrls": ["https://pypi.org/pypi/requests/json"],
   "checkedAt": "2026-12-20T18:06:46.609Z"
 }
 ```
 
-```json Input wrap
-{ "name": "requests" }
-```
-
-</CodeGroup>
+</Accordion>
 
 ## name_check
 
-Checks one name on domains, npm and PyPI at once. If one check fails, you still get the others. Ask, for example, "Check the name prunely."
+Checks one name on domains, npm and PyPI together. If one check fails, you still get the others.
 
-<ParamField body="name" type="string" required>
-  The bare name, without an ending.
-</ParamField>
-<ParamField body="tlds" type="string[]" default="com, net, org">
-  Optional: 1 to 25 domain endings to try.
-</ParamField>
-
-<ResponseField name="domains" type="array">
-  One domain result for each ending.
+<ResponseField name="name" type="string" required>
+  The name, without an ending.
 </ResponseField>
-<ResponseField name="npm" type="object">
-  The npm result.
-</ResponseField>
-<ResponseField name="pypi" type="object">
-  The PyPI result.
+<ResponseField name="tlds" type="string[]" default="com, net, org">
+  Up to 25 domain endings to try.
 </ResponseField>
 
-<CodeGroup>
+<Accordion title="Example: Check the name prunely">
 
-```json Result (shortened) wrap
+```json wrap
 {
   "domains": [
     { "input": "prunely.com", "status": "registered" },
@@ -301,47 +144,25 @@ Checks one name on domains, npm and PyPI at once. If one check fails, you still 
 }
 ```
 
-```json Input wrap
-{ "name": "prunely" }
-```
-
-</CodeGroup>
+</Accordion>
 
 ## supported_tlds
 
-Lists the domain endings that OpenNames can check, and how each one is checked. Ask, for example, "Can you check .io domains?" It takes no input.
+Lists the domain endings that can be checked. It takes no input.
 
-<ResponseField name="tlds" type="array">
-  Each entry has the ending and the method, `rdap` or `whois`.
-</ResponseField>
-<ResponseField name="sourceUrls" type="string[]">
-  The places that were asked.
-</ResponseField>
-<ResponseField name="checkedAt" type="string">
-  When they were asked.
-</ResponseField>
-<ResponseField name="status" type="string">
-  Present only if the list is incomplete, together with a reason.
-</ResponseField>
+<Accordion title="Example: Can you check .io domains?">
 
-<CodeGroup>
+Three of the 1,206 endings listed that day. `rdap` and `whois` are the two ways of checking.
 
-```json Result (3 of the entries) wrap
+```json wrap
 {
   "tlds": [
     { "tld": "com", "method": "rdap" },
     { "tld": "dev", "method": "rdap" },
     { "tld": "io", "method": "whois" }
   ],
-  "sourceUrls": ["https://data.iana.org/rdap/dns.json"],
   "checkedAt": "2026-12-20T18:06:44.650Z"
 }
 ```
 
-```json Input wrap
-{}
-```
-
-</CodeGroup>
-
-The full list had 1,206 endings on that day.
+</Accordion>

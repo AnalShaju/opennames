@@ -18,3 +18,13 @@ h2,
 h3 {
   letter-spacing: -0.025em;
 }
+
+/* Client logos in the install tabs. Cursor and ChatGPT are near-black, so flip them in dark mode. */
+[data-component-item='tabs-tab-label'] > img {
+  margin-inline-end: 6px;
+}
+
+.dark [data-component-item='tabs-tab-label'] > img[src*='cursor'],
+.dark [data-component-item='tabs-tab-label'] > img[src*='chatgpt'] {
+  filter: invert(1);
+}

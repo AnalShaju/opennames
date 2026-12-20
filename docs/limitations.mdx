@@ -1,74 +1,47 @@
 ---
 title: Limitations
-description: What OpenNames cannot do, and what happens when a check fails.
+description: What OpenNames cannot do.
 icon: triangle-alert
 ---
 
 <Warning>
-**"Not registered" does not mean you can buy it.** It only means no registration record was found. A **registrar** (a company that sells domains) may still refuse the name: it can be reserved, blocked or sold at a special price.
+**"Not registered" does not mean you can buy it.** It only means no record was found. The name may still be reserved, blocked or specially priced, and npm and PyPI can refuse names too. Private npm packages look missing. Always confirm with a registrar or by publishing.
 </Warning>
 
-The same goes for "No package found": npm and PyPI can still refuse a name. Private npm packages cannot be seen, so they look like they are missing. Always confirm with a registrar, or by publishing the package.
+## What it does not do
 
-## Not every domain ending works
+- Show prices.
+- Register a domain or publish a package.
+- Check trademarks or social media names.
 
-OpenNames can check an ending if it has a public **RDAP** service (the newer way registries publish records) listed by **IANA** (the organisation that keeps the list of endings). The public server also checks `.io` using **WHOIS**, an older way. On 20 December 2026 that came to 1,206 endings.
+## Domain endings
+
+Not every ending can be checked. On 20 December 2026, 1,206 could.
 
 | That day | Endings |
 | --- | --- |
 | Worked | `.com` `.net` `.org` `.dev` `.app` `.ai` `.xyz` `.io` `.uk` `.co.uk` |
 | Did not work | `.co` `.de` `.me` `.us` `.eu` |
 
-An ending that does not work is reported as `unsupported`. For `.co`, the registry's rules do not allow automated checks. To check any other ending, ask your app to use the `supported_tlds` tool.
+Your own Node.js server cannot check `.io`. It can check `.ie` if you turn on `WHOIS_IE`. Subdomains such as `www.example.com` are `invalid`.
 
-The Node.js server you run yourself cannot check `.io`. It can check `.ie` if you turn on `WHOIS_IE`.
+## Limits
 
-You must give a domain that could be registered. `www.example.com` is reported as `invalid`.
-
-## No prices, no buying
-
-OpenNames shows no prices. It cannot register a domain or publish a package. It does not check trademarks or social media names.
-
-## Bulk checks have a maximum
-
-Asking for more rejects the whole request, and nothing is checked.
-
-| Tool | Maximum |
+| Limit | If you go over |
 | --- | --- |
-| `domain_bulk` | 25 domains, or one name with 25 endings |
-| `name_check` | 25 endings, plus npm and PyPI |
+| 25 domains or endings in one bulk check | Nothing is checked. |
+| 60 requests a minute from one address, 600 from everyone | Wait 60 seconds. |
+| 12 requests at once | Wait 2 seconds. |
+| One `.io` check every 5 seconds | The rest are `rate_limited`. |
+| One message per request, up to 16 KB | The request is refused. |
 
-## Rate limits
+The request limits are for the public server and are approximate. The `.io` limit is shared by everyone on the same running copy of the server.
 
-A **rate limit** is a cap on how many requests are allowed in a period. These apply to the public server.
+## Failed checks and old results
 
-| Limit | What happens |
-| --- | --- |
-| 60 requests a minute from one internet address | Error 429. Wait 60 seconds. |
-| 600 requests a minute from everyone together | Error 429. Wait 60 seconds. |
-| 12 at the same moment, per running copy of the server | Error 503. Wait 2 seconds. |
-| Over 16 KB, or several messages in one request | Refused. |
+A failed check is never reported as "Not registered" or "No package found". If a registry takes over 5 seconds, or a check is too large, you may get `unknown`.
 
-Cloudflare counts the first two separately in each of its locations, so they are approximate.
-
-`.io` has its own limit: one check every 5 seconds for each running copy of the server, shared by everyone using that copy. If you check several `.io` names together, the rest usually come back as `rate_limited`.
-
-## When a check fails
-
-A failed check is never reported as "Not registered" or "No package found".
-
-| Problem | What happens |
-| --- | --- |
-| A registry takes over 5 seconds | `unknown`. It is not tried again. |
-| Network error or temporary registry error | Tried one more time. |
-| A registry has too many requests | `rate_limited`. It is not tried again. |
-| A very large check | Some results can come back `unknown`, because one request can only make a limited number of outside calls. |
-
-## Results can change
-
-Each result is true only for the moment it was checked. Someone can register the name a minute later.
-
-The server also remembers some answers for a short time, so a result can be a little old. The `checkedAt` time always shows when the registry was really asked.
+Answers are remembered for a short time, so check `checkedAt`.
 
 | Result | Public server | Your own Node.js server |
 | --- | --- | --- |
