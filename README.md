@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="website/mark.svg" width="72" height="72" alt="OpenNames logo">
+  <img src="website/public/mark.svg" width="72" height="72" alt="OpenNames logo">
 </p>
 
 <h1 align="center">OpenNames</h1>
@@ -392,7 +392,7 @@ A detail the registry does not report is `null`.
 | Libraries | Zod (validation), tldts (domain parsing), p-limit (concurrency) |
 | Build and deploy | tsup, Wrangler |
 | Testing and linting | Vitest, Playwright, oxlint |
-| Website | Vite |
+| Website | Next.js (static export), React, TypeScript, Tailwind CSS, shadcn/ui ([website/](website/)) |
 
 ## Contributing
 
@@ -402,6 +402,7 @@ Keep changes focused, add regression tests, update the related documentation and
 
 ```sh
 npm ci
+npm ci --prefix website   # only needed for website changes
 npm run lint
 npm run typecheck
 npm test
@@ -413,10 +414,11 @@ npm run build:worker
 | --- | --- | --- |
 | `npm test` | Unit tests with controlled registry responses | |
 | `npm run test:worker` | Runs all six tools in the local Workers runtime | Live registry access |
-| `npm run test:website` | Website browser tests | Chrome, or set `BROWSER_CHANNEL` |
+| `npm run test:website` | Builds the website and tests it in a browser | Website dependencies, and Chrome or `BROWSER_CHANNEL` |
+| `npm run typecheck:website` | Type-checks the website | Website dependencies |
 | `npm run test:mcp` | Tests a deployed server | `MCP_URL` set to its HTTPS endpoint |
-| `npm run dev` | Previews the website | |
-| `npm run build:website` | Builds the website. Set `MCP_URL` to show your endpoint on it | |
+| `npm run dev` | Previews the website | Website dependencies |
+| `npm run build:website` | Builds the website into `website/out/`. Set `MCP_URL` to show your endpoint on it | Website dependencies |
 
 The main code is in `src/core/` (lookup engine), `src/mcp/` (tools and Node.js server) and `src/worker.ts` (Cloudflare entry point).
 

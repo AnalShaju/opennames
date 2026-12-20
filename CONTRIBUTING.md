@@ -25,10 +25,11 @@ cd opennames
 git remote add upstream https://github.com/AnalShaju/opennames.git
 ```
 
-3. Install dependencies.
+3. Install dependencies. The website is a separate package, so install it too if you plan to change it.
 
 ```sh
 npm ci
+npm ci --prefix website
 ```
 
 4. Create a branch for your change.
@@ -68,8 +69,9 @@ Some checks are only needed for certain changes.
 | Command | Use it when you change | Needs |
 | --- | --- | --- |
 | `npm run test:worker` | The Worker, lookups or tools | Live registry access |
-| `npm run test:website` | The website | Chrome, or set `BROWSER_CHANNEL` |
-| `npm run build:website` | The website | |
+| `npm run typecheck:website` | The website | Website dependencies |
+| `npm run test:website` | The website | Website dependencies, and Chrome or `BROWSER_CHANNEL` |
+| `npm run build:website` | The website | Website dependencies |
 | `npm run test:mcp` | A server you have deployed | `MCP_URL` set to its HTTPS endpoint ending in `/mcp` |
 
 `npm run dev` previews the website while you work on it.
@@ -85,13 +87,13 @@ Some checks are only needed for certain changes.
 | `src/worker.ts` | Cloudflare Worker entry point |
 | `tests/` | Tests |
 | `docs/` | Documentation |
-| `website/` | Landing page |
+| `website/` | Landing page, a separate package ([guide](website/README.md)) |
 
 ## Code guidelines
 
 **TypeScript**
 
-- The project uses strict mode and ES modules. Write relative imports with a `.js` extension, as the existing files do.
+- The project uses strict mode and ES modules. Write relative imports with a `.js` extension, as the existing files do. The website is the exception: it follows Next.js conventions and imports with `@/` paths.
 - Validate data from registries before using it. The providers use Zod.
 - Follow the style of the surrounding code.
 

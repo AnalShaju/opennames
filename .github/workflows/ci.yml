@@ -28,3 +28,25 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm run build:worker
+
+  website:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: website
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+
+      - run: npm ci
+      - run: npm run typecheck
+      # Builds the static export and tests it in the runner's Chrome.
+      - run: npm test
+      - run: npm run build

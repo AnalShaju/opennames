@@ -8,5 +8,5 @@
     "noEmit": true,
     "skipLibCheck": true
   },
-  "include": ["src", "tests", "tsup.config.ts", "website/vite.config.ts"]
+  "include": ["src", "tests", "tsup.config.ts"]
 }
