@@ -1,6 +1,5 @@
 import { LicenseDialog } from '@/components/license-dialog';
-import { SetupDialog } from '@/components/setup-dialog';
-import { githubUrl } from '@/lib/site';
+import { docsUrl, githubUrl } from '@/lib/site';
 
 const shareUrl = `https://x.com/intent/tweet?url=${encodeURIComponent(githubUrl)}`;
 
@@ -21,12 +20,12 @@ export function SiteFooter() {
           <h3 className={heading}>Product</h3>
           <a className={link} href="#how">How it works</a>
           <a className={link} href="#tools">Tools</a>
-          <SetupDialog trigger={<button className={button}>Docs</button>} />
+          <a className={link} href={docsUrl} target="_blank" rel="noopener noreferrer">Docs</a>
         </nav>
         <nav className={column} aria-label="Connect">
           <h3 className={heading}>Connect</h3>
           <a className={link} href="#connect">MCP endpoint</a>
-          <SetupDialog trigger={<a href="#docs" className={link}>Setup guide</a>} />
+          <a className={link} href={`${docsUrl}/install`} target="_blank" rel="noopener noreferrer">Setup guide</a>
         </nav>
         <nav className={column} aria-label="Community">
           <h3 className={heading}>Community</h3>

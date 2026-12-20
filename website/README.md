@@ -52,4 +52,6 @@ The license dialog reads the repository's `LICENSE` at build time.
 
 **Demo.** Three tabs, each one example conversation from [`lib/conversations.ts`](lib/conversations.ts). The results come from OpenNames MCP tool calls made on the date in the footnote; to refresh them, run the lookups again and update the date. The question appears, the tool chip shows a short check, the answer streams in word by word, then the result card and closing line. Once the card is 40% visible each example plays for about ten seconds, then the next tab takes over. It stops while off screen or hidden. Pause stops the auto-advance, "Run again" restarts the example and a tab jumps to it. With reduced motion the finished conversation is shown, with no autoplay or pause button.
 
-**Dialogs.** Setup opens from "Docs" and "Setup guide"; the license from "MIT License". Opening one does not change the URL. Escape or "Close" dismisses it and returns focus to the trigger. A backdrop click does nothing, and the page still scrolls behind it. Their text is also in the exported HTML, hidden, so search engines can read it.
+**Docs.** "Docs" and "Setup guide" open the documentation site in a new tab (`docsUrl` in `lib/site.ts`).
+
+**Dialogs.** The license opens from "MIT License". Opening it does not change the URL. Escape or "Close" dismisses it and returns focus to the trigger. A backdrop click does nothing, and the page still scrolls behind it. Its text is also in the exported HTML, hidden, so search engines can read it.

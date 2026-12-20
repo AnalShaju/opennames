@@ -2,9 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { MenuIcon, StarIcon } from '@/components/icons';
-import { SetupDialog } from '@/components/setup-dialog';
 import { Button } from '@/components/ui/button';
-import { githubUrl } from '@/lib/site';
+import { docsUrl, githubUrl } from '@/lib/site';
 
 const link = 'control hover:text-ink';
 
@@ -55,7 +54,7 @@ export function SiteHeader() {
       >
         <a className={link} href="#how">How it works</a>
         <a className={link} href="#tools">Tools</a>
-        <SetupDialog trigger={<button className={link}>Docs</button>} />
+        <a className={link} href={docsUrl} target="_blank" rel="noopener noreferrer">Docs</a>
       </nav>
       <Button asChild variant="solid" size="nav" className="upto-690:ml-auto">
         <a href={githubUrl} target="_blank" rel="noopener noreferrer"><StarIcon />Star on GitHub</a>

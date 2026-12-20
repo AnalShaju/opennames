@@ -6,7 +6,7 @@
 
 OpenNames lets AI apps like Claude check whether a website address or a package name is already taken.
 
-Docs: [link to be added]
+Docs: <https://open-names.mintlify.site>
 
 A website address such as `example.com` is called a **domain**. A **package** is a piece of code that other people can install. JavaScript packages are listed on [npm](https://www.npmjs.com/), and Python packages are listed on [PyPI](https://pypi.org/).
 

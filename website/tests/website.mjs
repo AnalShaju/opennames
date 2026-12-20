@@ -101,13 +101,9 @@ test('Both copy buttons are white with dark text and icon, on hover and after co
   }
 });
 
-test('No preview-only messaging is left on the page or in the setup guide', async t => {
+test('No preview-only messaging is left on the page', async t => {
   const page = await openPage(t);
   assert.doesNotMatch(await page.locator('body').innerText(), /pending · preview|URL pending|not live/i);
-  await page.locator('footer').getByText('Setup guide').click();
-  const guide = await page.getByRole('dialog').innerText();
-  assert.ok(guide.includes(endpoint));
-  assert.doesNotMatch(guide, /not live|pending/i);
 });
 
 test('Setup Prompt copies the one-line instruction', async t => {
@@ -130,15 +126,20 @@ test('App-specific setup lives in the documentation, not on the homepage', async
   assert.equal(await page.getByRole('link', { name: 'Setup by app' }).count(), 0);
   // The connect box header holds the two tabs and nothing else.
   assert.equal(await page.locator('#connect a').count(), 0);
-  await page.locator('footer').getByText('Setup guide').click();
-  const dialog = page.getByRole('dialog');
-  assert.match(await dialog.getByRole('link', { name: /Setup instructions for each app/ }).getAttribute('href'), /#quick-start$/);
-  assert.doesNotMatch(await dialog.innerText(), /Claude|Codex|Cursor|ChatGPT|Gemini|OpenCode|OpenClaw/);
+  // "Docs" and "Setup guide" open the documentation site in a new tab, not a dialog.
+  const docsSite = 'https://open-names.mintlify.site';
+  for (const [area, name, href] of [['header', 'Docs', docsSite], ['footer', 'Docs', docsSite], ['footer', 'Setup guide', `${docsSite}/install`]]) {
+    const link = page.locator(area).getByRole('link', { name, exact: true });
+    assert.equal(await link.getAttribute('href'), href, `${area} ${name}`);
+    assert.equal(await link.getAttribute('target'), '_blank', `${area} ${name}`);
+    assert.equal(await link.getAttribute('rel'), 'noopener noreferrer', `${area} ${name}`);
+  }
+  assert.equal(await page.getByRole('dialog').count(), 0);
   const docs = await readFile(join(root, '..', 'docs', 'install.mdx'), 'utf8');
   for (const app of ['Claude', 'Claude Code', 'Cursor', 'Codex', 'ChatGPT']) {
     assert.match(docs, new RegExp(`<Tab title="${app}"[ >]`), `${app} instructions`);
   }
-  // Every client example, in the guide and the README, points at the address the site shows.
+  // Every client example, in the docs and the README, points at the address the site shows.
   const readme = await readFile(join(root, '..', 'README.md'), 'utf8');
   const quickStart = readme.slice(readme.indexOf('## Quick start'), readme.indexOf('## Example'));
   for (const app of ['Claude', 'Claude Code', 'Cursor', 'Codex', 'ChatGPT']) {
@@ -166,7 +167,7 @@ test('Switching tabs while a copy is pending never shows a stale confirmation', 
   assert.equal(await page.locator('#connect').getByRole('tabpanel').locator('code').innerText(), prompt);
 });
 
-test('The connect box, the closing section and the guide share the endpoint', async t => {
+test('The connect box and the closing section share the endpoint', async t => {
   const page = await openPage(t, 360);
   for (const block of ['#connect', '[data-testid=cta]']) {
     assert.equal(await page.locator(block + ' code').innerText(), endpoint);
@@ -177,10 +178,6 @@ test('The connect box, the closing section and the guide share the endpoint', as
   await page.locator('#connect').getByRole('tab', { name: 'MCP URL' }).press('ArrowRight');
   await page.locator('#connect').getByRole('tab', { name: 'Setup Prompt', selected: true }).waitFor();
   assert.equal(await page.locator('#connect').getByTestId('copy').innerText(), 'Copy');
-  await page.locator('footer').getByText('Setup guide').click();
-  const guide = await page.getByRole('dialog').innerText();
-  assert.match(guide, /Streamable HTTP/);
-  assert.ok(guide.includes(endpoint));
 });
 
 test('Client list shows one row on wide screens and two columns on phones', async t => {
@@ -382,9 +379,6 @@ test('Navigation, docs and connection links work on narrow screens', async t => 
   await page.getByRole('button', { name: 'Menu' }).click();
   await page.locator('header').getByText('Tools', { exact: true }).click();
   assert.equal(new URL(page.url()).hash, '#tools');
-  await page.locator('footer').getByText('Docs').click();
-  assert.ok(await page.getByRole('dialog').isVisible());
-  await page.keyboard.press('Escape');
   await page.locator('footer').getByText('MCP endpoint').click();
   assert.equal(new URL(page.url()).hash, '#connect');
   for (const width of [320, 390, 768, 1024, 1202, 1440]) {
@@ -447,7 +441,7 @@ test('When the clipboard is unavailable the text is selected for manual copying'
 
 test('A dialog ignores backdrop clicks, closes on Escape and returns focus to its trigger', async t => {
   const page = await openPage(t);
-  const trigger = page.getByRole('link', { name: 'Setup guide' });
+  const trigger = page.getByRole('button', { name: 'MIT License' });
   await trigger.click();
   const dialog = page.getByRole('dialog');
   await page.mouse.click(8, 8);
@@ -467,25 +461,27 @@ test('Opening a dialog does not move the page when the browser shows scrollbars'
   const page = await desktop.newPage({ viewport: { width: 1440, height: 850 }, reducedMotion: 'reduce' });
   await page.goto(server.url);
   const header = page.locator('header');
+  await page.locator('footer').scrollIntoViewIfNeeded();
   const before = await header.boundingBox();
-  await header.getByText('Docs', { exact: true }).click();
+  await page.locator('footer').getByText('MIT License').click();
   await page.getByRole('dialog').waitFor();
-  assert.deepEqual(await page.locator('header').boundingBox(), before);
+  assert.deepEqual(await header.boundingBox(), before);
 });
 
 test('The page still scrolls behind an open dialog, which is announced as modal', async t => {
   const page = await openPage(t);
-  await page.locator('header').getByText('Docs', { exact: true }).click();
+  await page.locator('footer').getByText('MIT License').click();
   assert.equal(await page.getByRole('dialog').getAttribute('aria-modal'), 'true');
+  const scrolled = await page.evaluate(() => scrollY);
+  assert.ok(scrolled > 0, 'the footer is below the first screen');
   await page.mouse.move(40, 400);
-  await page.mouse.wheel(0, 600);
-  await page.waitForFunction(() => scrollY > 0);
+  await page.mouse.wheel(0, -300);
+  await page.waitForFunction(from => scrollY < from, scrolled);
 });
 
-test('The setup guide and license are in the exported HTML without opening a dialog', async () => {
+test('The license is in the exported HTML without opening the dialog', async () => {
   const html = await (await fetch(server.url)).text();
   const markup = html.replace(/<script[\s\S]*?<\/script>/g, '');
-  assert.match(markup, /Find your app’s MCP settings/);
   assert.match(markup, /Permission is hereby granted/);
 });
 

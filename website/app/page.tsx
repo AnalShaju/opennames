@@ -2,7 +2,6 @@ import { CallToAction } from '@/components/call-to-action';
 import { ClientList } from '@/components/client-list';
 import { Hero } from '@/components/hero';
 import { LicenseText } from '@/components/license-dialog';
-import { SetupGuide } from '@/components/setup-dialog';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
 import { ToolGrid } from '@/components/tool-grid';
@@ -30,8 +29,6 @@ export default function Home() {
       <SiteFooter />
       {/* Dialogs render only once opened. This keeps their text in the HTML for search engines. */}
       <div hidden>
-        <h2>MCP setup</h2>
-        <SetupGuide />
         <h2>MIT License</h2>
         <LicenseText />
       </div>
