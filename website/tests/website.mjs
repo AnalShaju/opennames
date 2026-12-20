@@ -241,6 +241,9 @@ const chats = [
     closing: 'Want me to check .dev and npm for prunkit and twiglume?' },
 ];
 
+/** An example types itself out for a few seconds, which can pass the default wait on a slow machine. */
+const typing = { timeout: 8000 };
+
 const demo = page => ({
   chat: page.getByRole('region', { name: 'Agent session' }),
   tab: name => page.locator('#how').getByRole('tab', { name }),
@@ -289,12 +292,12 @@ test('The demo plays like a chat, then moves to the next tab after about ten sec
   await chat.getByTestId('answer').waitFor();
   assert.equal(await chat.getByTestId('result-card').count(), 0, 'the card comes after the answer');
   assert.equal(await chat.getByTestId('follow-up').count(), 0, 'the closing line comes last');
-  await chat.getByTestId('follow-up').waitFor();
+  await chat.getByTestId('follow-up').waitFor(typing);
   assert.equal(await selected(), 'Name check');
   // Clicking a tab jumps to it and restarts it, and so does clicking the selected one.
   await tab('Bulk check').click();
   await chat.getByText('Checking registries…').waitFor();
-  await chat.getByTestId('follow-up').waitFor();
+  await chat.getByTestId('follow-up').waitFor(typing);
   const started = Date.now();
   await tab('Bulk check').click();
   await chat.getByText('Checking registries…').waitFor();
@@ -310,13 +313,13 @@ test('Pause stops the auto-advance, and replay restarts the current example on m
   await chat.getByText('Checking registries…').waitFor();
   await page.getByRole('button', { name: 'Pause demo' }).click();
   // The example in progress finishes, and stays.
-  await chat.getByTestId('follow-up').waitFor();
+  await chat.getByTestId('follow-up').waitFor(typing);
   await page.waitForTimeout(10_500);
   assert.equal(await selected(), 'Name check');
   await page.getByRole('button', { name: 'Run again' }).click();
   await chat.getByText('Checking registries…').waitFor();
   await tab('Domain info').click();
-  await chat.getByTestId('result-card').getByText('Nameservers').waitFor();
+  await chat.getByTestId('result-card').getByText('Nameservers').waitFor(typing);
   await page.getByRole('button', { name: 'Play demo' }).click();
   await page.locator('#how').getByRole('tab', { name: 'Bulk check', selected: true }).waitFor({ timeout: 12_000 });
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 375);
