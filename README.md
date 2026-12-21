@@ -236,7 +236,7 @@ More detail is in the [tool reference](https://open-names.mintlify.site/tools).
 
 ## Run your own server
 
-OpenNames is a **server**: a small program that your AI app talks to. The public server is run by this project (see [Quick start](#quick-start)). Running your own server is called **self-hosting**. You might do it to try the code, to change it, or to have a server of your own. You do not need it to use OpenNames.
+OpenNames is a small program that your AI app asks, such as "is example.com taken?". Normally your app asks the public server that this project runs (see [Quick start](#quick-start)). **Self-hosting** means you run OpenNames yourself instead, on a computer or an account that you control. You might do it to try the code or to change it. You do not need it to use OpenNames.
 
 This section runs your own server on your computer. "Locally" means on your own computer. To put a server online, see [Put it online](#put-it-online).
 
