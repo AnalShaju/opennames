@@ -191,7 +191,7 @@ These steps follow [OpenAI's guide](https://help.openai.com/en/articles/12584461
 
 ### Other apps
 
-Any app that can connect to a remote MCP server over **Streamable HTTP** should be able to use the address above. Streamable HTTP is the way MCP messages travel over the internet. If it does not work, see the common problems in the [install guide](docs/install.mdx).
+Any app that can connect to a remote MCP server over **Streamable HTTP** should be able to use the address above. Streamable HTTP is the way MCP messages travel over the internet. If it does not work, see the common problems in the [install guide](https://open-names.mintlify.site/install).
 
 ## Example
 
@@ -232,18 +232,21 @@ A domain ending, such as `com` or `co.uk`, is called a **TLD** (top-level domain
 
 With `not_found`, the tool also says `No registration record found`. It does not confirm that you can register the domain or publish the package.
 
-More detail is in the [tool reference](docs/tools.mdx).
+More detail is in the [tool reference](https://open-names.mintlify.site/tools).
 
-## Run it locally
+## Run your own server
 
-Follow this section if you want to change the code. "Locally" means on your own computer.
+OpenNames is a **server**: a small program that your AI app talks to. The public server is run by this project (see [Quick start](#quick-start)). Running your own server is called **self-hosting**. You might do it to try the code, to change it, or to have a server of your own. You do not need it to use OpenNames.
 
-You need two programs first:
+This section runs your own server on your computer. "Locally" means on your own computer. To put a server online, see [Put it online](#put-it-online).
 
+You need these first:
+
+- A **terminal**, which is a window where you type commands. On Windows, open PowerShell. On a Mac, open Terminal.
 - [Git](https://git-scm.com/downloads), which downloads code and keeps track of changes.
 - [Node.js](https://nodejs.org/en/download) version 22 or newer, which runs the code. It comes with **npm**, a tool that downloads the other code a project needs.
 
-### Start the server
+### Start the server on your computer
 
 1. Check your Node.js version.
 
@@ -253,7 +256,7 @@ You need two programs first:
 
    You should see `v22` or a higher number.
 
-2. Download the code.
+2. Download the code. This copies the project from GitHub into a new folder.
 
    ```sh
    git clone https://github.com/AnalShaju/opennames.git
@@ -275,7 +278,7 @@ You need two programs first:
    npm ci
    ```
 
-   You should see a line that starts with `added`, followed by a number of packages.
+   You should see a line like `added 186 packages`. You may also see warnings. They do not stop the next steps from working.
 
 5. Start the server.
 
@@ -283,7 +286,7 @@ You need two programs first:
    npx wrangler dev
    ```
 
-   You should see `Ready on http://127.0.0.1:8787`. That address is your own computer. Leave this window open.
+   Among the lines that appear, look for `Ready on http://127.0.0.1:8787`. That address is your own computer. Leave this window open, because the server runs only while it is open.
 
 6. Open this address in your web browser.
 
@@ -293,11 +296,11 @@ You need two programs first:
 
    You should see `{"status":"ok","service":"opennames"}`.
 
-Your own server's MCP address is `http://localhost:8787/mcp`. `localhost` means your own computer. Apps that run on your computer, such as Claude Code, can use it. The Claude and ChatGPT websites cannot reach it.
+Your own server's MCP address is `http://localhost:8787/mcp`. Apps that run on your computer, such as Claude Code, can use it. The Claude and ChatGPT websites cannot reach it. The [self-hosting guide](https://open-names.mintlify.site/self-hosting) shows how to connect an app.
 
 To stop the server, press `Ctrl+C` in its window.
 
-The server uses **Cloudflare Workers**, a service that runs small programs on the internet. You do not need a Cloudflare account to run it on your computer.
+The server is built for **Cloudflare Workers**, a service that runs small programs on the internet. You do not need a Cloudflare account to run it on your computer.
 
 ### Start the website
 
@@ -319,53 +322,9 @@ The website is a separate project in the [`website`](website/README.md) folder. 
 
    You should see a `Local:` address, such as `http://localhost:3000`. Open it in your browser.
 
-### Put your own copy online
+### Put it online
 
-To put your server on Cloudflare, follow the [self-hosting guide](docs/self-hosting.mdx).
-
-<details>
-<summary>Advanced: run the Node.js version on your own machine</summary>
-
-There is also a version that runs on plain Node.js. It needs an **HTTPS reverse proxy** in front of it. That is a second program that handles the secure connection and passes requests on.
-
-1. Build the server.
-
-   ```sh
-   npm run build
-   ```
-
-   You should see `Build success`.
-
-2. Tell it its public address, and start it. In macOS or Linux, run this:
-
-   ```sh
-   MCP_URL=https://mcp.example.com/mcp npm start
-   ```
-
-   You should see `OpenNames listening for https://mcp.example.com/mcp`.
-
-   In Windows PowerShell, run these two commands:
-
-   ```powershell
-   $env:MCP_URL = "https://mcp.example.com/mcp"
-   npm start
-   ```
-
-   You should see the same line.
-
-Replace `mcp.example.com` with your own domain. The proxy must pass on the original `Host` header, which is the domain name the visitor asked for. The server rejects requests for any other name, so opening `localhost` directly does not work.
-
-These settings are called **environment variables**: named values you set in the terminal before you start a program.
-
-| Variable | Needed? | Default | What it sets |
-| --- | --- | --- | --- |
-| `MCP_URL` | Yes | None | Your public `https` address, ending in `/mcp` |
-| `HOST` | No | `127.0.0.1` | The IP address to listen on |
-| `PORT` | No | `3000` | The port number to listen on |
-| `TRUSTED_PROXY_IP` | No | Not set | Your proxy's IP address. When set, only the proxy is allowed, and it must send `X-Real-IP` |
-| `WHOIS_IE` | No | `false` | `true` turns on checks for `.ie` domains |
-
-</details>
+To get an address of your own that any app can use, including the Claude website, follow the [self-hosting guide](https://open-names.mintlify.site/self-hosting). It uses a Cloudflare account. It also covers the plain Node.js server, for people who run their own web server.
 
 ## FAQ
 
