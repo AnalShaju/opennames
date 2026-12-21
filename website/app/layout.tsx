@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import localFont from 'next/font/local';
+import { websiteUrl } from '@/lib/site';
 import './globals.css';
 
 // adjustFontFallback is off so glyphs outside the Latin subset keep the plain system fallback.
@@ -17,11 +18,30 @@ const jetbrainsMono = localFont({
   adjustFontFallback: false,
 });
 
+const title = 'OpenNames — Domain intelligence for every agent.';
+const description = 'Give your AI agents access to real domain, npm and PyPI data with a single open-source toolkit.';
+
 export const metadata: Metadata = {
-  title: 'OpenNames — Domain intelligence for every agent.',
+  metadataBase: new URL(websiteUrl),
+  title,
   applicationName: 'OpenNames',
-  description: 'Give your AI agents access to real domain, npm and PyPI data with a single open-source toolkit.',
+  description,
   icons: { icon: '/mark.svg' },
+  // The share preview is public/og.png (1200 x 630).
+  openGraph: {
+    type: 'website',
+    siteName: 'OpenNames',
+    title,
+    description,
+    url: '/',
+    images: [{
+      url: '/og.png',
+      width: 1200,
+      height: 630,
+      alt: 'OpenNames: domain intelligence for every agent. A Claude chat shows that npm has no prunely package and prunely.dev is not registered.',
+    }],
+  },
+  twitter: { card: 'summary_large_image', title, description, images: ['/og.png'] },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

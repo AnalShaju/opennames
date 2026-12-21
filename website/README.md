@@ -54,4 +54,6 @@ The license dialog reads the repository's `LICENSE` at build time.
 
 **Docs.** "Docs" and "Setup guide" open the documentation site in a new tab (`docsUrl` in `lib/site.ts`).
 
+**Share preview.** `public/og.png` (1200 x 630) is the image that shows when the site is shared. The page head in `app/layout.tsx` points to it, using `websiteUrl` from `lib/site.ts`. It shows the "Name check" example from the demo, so make a new one if those results change.
+
 **Dialogs.** The license opens from "MIT License". Opening it does not change the URL. Escape or "Close" dismisses it and returns focus to the trigger. A backdrop click does nothing, and the page still scrolls behind it. Its text is also in the exported HTML, hidden, so search engines can read it.
