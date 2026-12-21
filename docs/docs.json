@@ -7,7 +7,7 @@
   "colors": { "primary": "#315AFF", "light": "#8099FF", "dark": "#2447D7" },
   "appearance": { "default": "light" },
   "background": { "color": { "light": "#F7F7F5", "dark": "#0A0A0A" } },
-  "logo": { "light": "/logo/light.svg", "dark": "/logo/dark.svg" },
+  "logo": { "light": "/logo/light.svg", "dark": "/logo/dark.svg", "href": "https://opennames.vercel.app" },
   "favicon": "/favicon.svg",
   "fonts": { "family": "Inter", "source": "/fonts/inter-latin-wght-normal.woff2", "format": "woff2" },
   "icons": { "library": "lucide" },
@@ -20,7 +20,8 @@
     ]
   },
   "navbar": {
-    "links": [{ "type": "github", "href": "https://github.com/AnalShaju/opennames" }]
+    "links": [{ "type": "github", "href": "https://github.com/AnalShaju/opennames" }],
+    "primary": { "type": "button", "label": "Website", "href": "https://opennames.vercel.app" }
   },
   "footer": {
     "socials": {
