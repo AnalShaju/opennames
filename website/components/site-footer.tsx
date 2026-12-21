@@ -1,5 +1,5 @@
 import { LicenseDialog } from '@/components/license-dialog';
-import { docsUrl, githubUrl } from '@/lib/site';
+import { authorUrl, docsUrl, githubUrl } from '@/lib/site';
 
 const shareUrl = `https://x.com/intent/tweet?url=${encodeURIComponent(githubUrl)}`;
 
@@ -15,6 +15,9 @@ export function SiteFooter() {
         <div className="mr-auto max-w-70 upto-800:col-span-full">
           <a data-testid="brand" className="control gap-2.5 text-[16px] font-semibold tracking-[-.02em] text-ink" href="#top">OpenNames</a>
           <p className="mt-2.5 leading-5.5">Domain and package lookups for AI agents and chat apps.</p>
+          <p className="mt-2.5 leading-5.5">
+            Built by <a className="font-medium text-ink hover:text-blue" href={authorUrl} target="_blank" rel="noopener noreferrer">@analshaju_</a>
+          </p>
         </div>
         <nav className={column} aria-label="Product">
           <h3 className={heading}>Product</h3>

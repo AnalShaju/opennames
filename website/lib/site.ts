@@ -1,5 +1,8 @@
 export const githubUrl = 'https://github.com/AnalShaju/opennames';
 
+// The maker's X profile, credited in the footer.
+export const authorUrl = 'https://x.com/analshaju_';
+
 // Where the website is hosted. It makes the share preview address in the page head absolute.
 export const websiteUrl = 'https://opennames.vercel.app';
 

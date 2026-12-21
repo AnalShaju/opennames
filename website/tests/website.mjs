@@ -135,6 +135,9 @@ test('App-specific setup lives in the documentation, not on the homepage', async
     assert.equal(await link.getAttribute('rel'), 'noopener noreferrer', `${area} ${name}`);
   }
   assert.equal(await page.getByRole('dialog').count(), 0);
+  const author = page.locator('footer').getByRole('link', { name: '@analshaju_' });
+  assert.equal(await author.getAttribute('href'), 'https://x.com/analshaju_');
+  assert.equal(await author.getAttribute('rel'), 'noopener noreferrer');
   const docs = await readFile(join(root, '..', 'docs', 'install.mdx'), 'utf8');
   for (const app of ['Claude', 'Claude Code', 'Cursor', 'Codex', 'ChatGPT']) {
     assert.match(docs, new RegExp(`<Tab title="${app}"[ >]`), `${app} instructions`);
