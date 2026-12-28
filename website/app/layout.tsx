@@ -1,3 +1,4 @@
+import { Analytics } from '@vercel/analytics/next';
 import type { Metadata } from 'next';
 import localFont from 'next/font/local';
 import { websiteUrl } from '@/lib/site';
@@ -47,7 +48,11 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${inter.variable} ${jetbrainsMono.variable}`}>
-      <body id="top" className="mx-auto max-w-300.5 border-x border-line">{children}</body>
+      <body id="top" className="mx-auto max-w-300.5 border-x border-line">
+        {children}
+        {/* Vercel Web Analytics (anonymous page views). Turn it on for the project in the Vercel dashboard. */}
+        <Analytics />
+      </body>
     </html>
   );
 }

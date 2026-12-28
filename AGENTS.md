@@ -75,6 +75,6 @@ All tools are registered in `src/mcp/tools.ts`, which both servers use. To add o
 - Keep the change small and about one thing.
 - Update `README.md` if tools or commands change.
 ## Don'ts
-- Don't add paid APIs, analytics or tracking.
+- Don't add paid APIs or tracking. The only analytics is Vercel Web Analytics on the website (`website/app/layout.tsx`). Never add analytics to `src/`.
 - Don't commit secrets or `.env` files, or change unrelated files.
 - Don't commit, push or deploy unless asked.

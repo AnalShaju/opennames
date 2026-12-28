@@ -353,6 +353,7 @@ Not for certain. "Not registered" and "No package found" mean the registry has n
 - It keeps some results for a short time, at most 15 minutes, so repeat questions are faster.
 - Its own error messages do not record the names you check.
 - The public server runs on Cloudflare with logging turned on, so Cloudflare may record basic details about each request.
+- The website counts page views with Vercel Web Analytics. It identifies visitors with a hash, not a cookie, and records details such as the page, where the visitor came from, rough location, browser and device. It never sees the names you check, because those go from your AI app to the OpenNames server, not through the website.
 
 Your AI app has its own privacy rules. Do not check a name you need to keep secret.
 
